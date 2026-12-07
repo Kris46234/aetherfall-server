@@ -1,8 +1,17 @@
 import { generatedCatalogue } from '../generated/catalogue.generated.js';
 import { defineCatalogue } from './schema.js';
-import {tuneAbility} from './combat-tuning.js';
+import {tuneAbility,stormSpirits} from './combat-tuning.js';
 
 const updated=structuredClone(generatedCatalogue);
+const stormClass=updated.classes.find(c=>c.id==='storm');
+const spiritAbility=(a,id,source)=>({...a,id,classId:'storm',source,castTime:a.cast,cooldown:a.cd,baseValue:a.value});
+for(const [id,a]of Object.entries(stormSpirits.talentAbilities))stormClass.talentAbilities.push(spiritAbility(a,id,'talent'));
+const sageClass=updated.classes.find(c=>c.id==='sage');
+sageClass.talentAbilities=sageClass.talentAbilities.filter(a=>a.id!=='sage_natures_grasp');
+sageClass.baseAbilities.push(
+ {id:'sage.brambleburst',classId:'sage',source:'base',name:'Brambleburst',icon:'🌵',type:'root',school:'nature',range:22,castTime:0,cooldown:20,cost:10,baseValue:3,damageValue:360,splashValue:150,splashRadius:4},
+ {id:'sage.thorns',classId:'sage',source:'base',name:'Thorns',icon:'🌿',type:'thorns',school:'nature',range:28,castTime:0,cooldown:45,cost:8,baseValue:90}
+);
 updated.classes.find(c=>c.id==='wind').talentAbilities.push({id:'wind_reverse_harm',classId:'wind',source:'talent',name:'Reverse Harm',type:'reverseHarm',school:'nature',castTime:0,cooldown:10,cost:0,range:0,baseValue:.16});
 const shadowTalents=updated.classes.find(c=>c.id==='shadow').talentAbilities;
 if(!shadowTalents.some(ability=>ability.id==='eviscerate'))shadowTalents.push({id:'eviscerate',classId:'shadow',source:'talent',name:'Shadowstrike',type:'shadowStrike',school:'physical',castTime:0,cooldown:3.8,cost:18,range:4.8,baseValue:125,tip:'Replace Viper Cut with a physical ambush. Three Shadowstrikes prepare Eviscerate; Smoke Veil prepares two techniques.'});
@@ -24,6 +33,7 @@ export function getClass(classId) {
    "No valid target" until both halves are updated. Map the old id onto the current
    ability instead of rejecting the cast. */
 const LEGACY_ABILITY_IDS = new Map([
+  ['sage_natures_grasp', 'sage.brambleburst'],
   ['wind_whirling_dragon', 'wind.whirling_dragon_punch'],
   ['storm.healing_stream_totem', 'storm_static_field'],
   ['warrior.sharpen_blade', 'war_rallying_wall'],

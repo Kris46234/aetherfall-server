@@ -1,4 +1,6 @@
 import { abilityById as defaultAbilityById } from '../../content/src/catalogue.js';
+import { replaceAbility } from '../../content/src/combat-tuning.js';
+import { arenaLayouts } from '../../content/src/arena-layouts.js';
 import { createCombatResolver } from './combat.js';
 import { createRandom } from './random.js';
 import {
@@ -11,6 +13,7 @@ import {
 
 export const FIXED_DT = 1 / 30;
 const round = value => Number(value.toFixed(4));
+const RECAP_DEFENSIVES=new Set(['Ice Block','Alter Time','Fire Shield','Smoke Veil','Shadow Dance','Evasion','Cloak of Shadows','Crimson Vial','Shield Wall','Spell Reflection','Willow Guard','Touch of Karma','Reverse Harm','Soul Barrier','Dark Pact','Undying Resolve','Static Aegis','Healing Surge','Fae Retreat','Ironbark','Nature Swiftness','Divine Protection','Guardian Angel','Blessing of Sacrifice','Pain Suppression','Power Shield','Fade','Angelic Body']);
 
 function resourceDefaults(entry) {
   const kind = entry.resourceType || (entry.classId === 'wind' || entry.classId === 'shadow' || entry.classId === 'warrior' ? 'energy' : 'mana');
@@ -48,11 +51,14 @@ export function createSimulation({
       theme: String(arena.theme || 'runestone'),
       x: Number(arena.x) || 24,
       z: Number(arena.z) || 16,
+      preparation: arena.preparation ? {...arena.preparation} : null,
+      boundaryWalls: (arena.boundaryWalls||[]).map(wall=>({...wall})),
       pillars: (arena.pillars || []).map((pillar, index) => ({
         id: pillar.id || `pillar-${index + 1}`,
         x: Number(pillar.x) || 0,
         z: Number(pillar.z) || 0,
-        radius: Math.max(.1, Number(pillar.radius) || 1)
+        radius: Math.max(.1, Number(pillar.radius) || 1),
+        ...(pillar.shape==='box'&&pillar.halfX>0&&pillar.halfZ>0?{shape:'box',halfX:pillar.halfX,halfZ:pillar.halfZ}:{})
       }))
     },
     units: new Map(),
@@ -71,7 +77,7 @@ export function createSimulation({
       itemLevel: Math.max(1, Number(entry.itemLevel) || 990),
       x: Number(entry.x) || 0,
       z: Number(entry.z) || 0,
-      facing: Number(entry.facing) || (entry.team === 'enemies' ? -Math.PI/2 : Math.PI/2),
+      facing: Number.isFinite(entry.facing) ? entry.facing : (entry.team === 'enemies' ? -Math.PI/2 : Math.PI/2),
       jumpY: 0, jumpVel: 0, jumpSequence: 0,
       radius: Math.max(.1, Number(entry.radius) || .62),
       speed: Number(entry.speed) || 5.15,
@@ -122,6 +128,17 @@ export function createSimulation({
   }
 
   function emit(event) {
+    // Capture cooldown state at the actual event, not a later client snapshot.
+    // This is observation only: it does not claim the spell was usable under CC.
+    const recapUnit=state.units.get(event.unitId||event.targetId);
+    if(recapUnit&&!recapUnit.summonKind&&(event.type==='death'||event.type==='effectApplied'&&(/^(stun|cheapStun|furyStun|fear|poly|sleep|blind|windIncap|gouge|root|silence)$/.test(event.effect)||String(event.effect).startsWith('lock_')))){
+      event.recapReadiness=[{name:"Gladiator's Medallion",cooldown:round(recapUnit.trinketCooldown||0)}];
+      for(const ability of abilities.values()){
+        if(ability.classId!==recapUnit.classId||ability.source==='talent'&&!Number(recapUnit.talents[ability.id]))continue;
+        if(RECAP_DEFENSIVES.has(ability.name))event.recapReadiness.push({name:replaceAbility(recapUnit.classId,recapUnit.talents,ability).name,cooldown:round(recapUnit.cooldowns.get(ability.id)||0)});
+      }
+      event.recapReadiness=event.recapReadiness.slice(0,12);
+    }
     state.eventSequence += 1;
     state.events.push({ id: state.eventSequence, tick: state.tick, time: round(state.time), ...event });
   }
@@ -210,14 +227,9 @@ export function createSimulation({
     const sourceAbility = abilities.get(action.abilityId);
     if (!sourceAbility || sourceAbility.classId !== unit.classId) return rejectAction(unit, action, 'unknown_ability');
     const ability = combat.prepareAbility(unit, sourceAbility);
-    if(unit.enforceLoadout){
-      if(sourceAbility.source==='talent'&&!Number(unit.talents[sourceAbility.id]))return rejectAction(unit,action,'talent_not_learned');
-      if(sourceAbility.id==='shadow.viper_cut'&&unit.talents.eviscerate)return rejectAction(unit,action,'ability_replaced');
-      if(sourceAbility.id==='soul.unstable_affliction'&&unit.talents.soul_void_mend)return rejectAction(unit,action,'ability_replaced');
-      if(sourceAbility.id==='storm_grounding_aegis')return rejectAction(unit,action,'ability_replaced');
-    }
-    if(ability.type==='chiExplosion'&&!combat.getEffect(unit,'chi'))return rejectAction(unit,action,'chi_required');
     if (!combat.supports(ability)) return rejectAction(unit, action, 'ability_not_migrated');
+    if(unit.enforceLoadout&&sourceAbility.source==='talent'&&!(Number(unit.talents?.[sourceAbility.id])>0))return rejectAction(unit,action,'talent_not_learned');
+    if(ability.type==='chiExplosion'&&!(Number(combat.getEffect(unit,'chi')?.stacks)>0))return rejectAction(unit,action,'chi_required');
     const iceBlocked = combat.getEffect(unit, 'iceBlock');
     if (iceBlocked && ability.type === 'iceBlock') {
       combat.removeEffect(unit, 'iceBlock', 'manual');
@@ -256,11 +268,11 @@ export function createSimulation({
     if (!target && groundTargeted && Number.isFinite(Number(action.x)) && Number.isFinite(Number(action.z))) {
       const ground = {
         id: null, team: null, alive: true, radius: 0,
-        x: Math.max(-state.arena.x, Math.min(state.arena.x, Number(action.x))),
-        z: Math.max(-state.arena.z, Math.min(state.arena.z, Number(action.z)))
+        x: Number(action.x), z: Number(action.z)
       };
+      resolveArenaBounds(ground,state.arena);
       if (ability.range > 0 && distance(unit, ground) > ability.range + unit.radius) return rejectAction(unit, action, 'range');
-      if (ability.range > 0 && !hasLineOfSight(unit, ground, state.arena.pillars, .05)) return rejectAction(unit, action, 'line_of_sight');
+      if (ability.range > 0 && !hasLineOfSight(unit, ground,state.arena.pillars,.05,state.arena)) return rejectAction(unit, action, 'line_of_sight');
       target = ground;
     }
     if (!target && action.targetId) {
@@ -271,7 +283,7 @@ export function createSimulation({
       if (ability.range > 0 && distance(unit, target) > ability.range + unit.radius + target.radius) {
         return rejectAction(unit, action, 'range');
       }
-      if (ability.range > 0 && !hasLineOfSight(unit, target, state.arena.pillars, .05)) {
+      if (ability.range > 0 && !hasLineOfSight(unit, target,state.arena.pillars,.05,state.arena)) {
         return rejectAction(unit, action, 'line_of_sight');
       }
     }
@@ -375,7 +387,9 @@ export function createSimulation({
         moveCast: !!ability.moveCast, moveSpeedMultiplier: ability.moveCast ? 1 : 0
       });
     } else {
-      emit({ type: 'actionComplete', unitId, abilityId: ability.id, abilityName: ability.name, abilityType: ability.type, targetId: target?.id || null, sequence: action.sequence });
+      emit({ type: 'actionComplete', unitId, abilityId: ability.id, abilityName: ability.name, abilityType: ability.type,
+        ...(ability.stormkeeperSpark ? { projectileName: 'Stormkeeper Arc Spark' } : {}),
+        targetId: target?.id || null, sequence: action.sequence });
       if (ability.type === 'dash') {
         const dx = Number(action.directionX), dz = Number(action.directionZ), length = Math.hypot(dx, dz);
         unit.actionDirection = Number.isFinite(length) && length > .001 ? { x: dx / length, z: dz / length } : null;
@@ -394,6 +408,7 @@ export function createSimulation({
   function fixedStep() {
     state.time += fixedDt;
     state.tick += 1;
+    combat.tickSmokeBombs();
     state.dampening = state.time < 30
       ? 0
       : Math.min(.99, (Math.floor((state.time - 30) / 10) + 1) * .05);
@@ -404,11 +419,12 @@ export function createSimulation({
           .filter(candidate => candidate.alive && !candidate.summonKind && candidate.team !== unit.team)
           .sort((a, b) => distance(unit, a) - distance(unit, b))[0];
         if (nearest && combat.movementMultiplier(unit) > 0) {
-          const dx = nearest.x - unit.x;
-          const dz = nearest.z - unit.z;
+          const waypoint=arenaLayouts.navigationWaypoint(unit,nearest,state.arena,unit.radius)||nearest;
+          const dx = waypoint.x - unit.x;
+          const dz = waypoint.z - unit.z;
           const length = Math.hypot(dx, dz);
-          unit.input.x = length > 3.2 ? dx / length : 0;
-          unit.input.z = length > 3.2 ? dz / length : 0;
+          unit.input.x = waypoint!==nearest||length > 3.2 ? dx / (length||1) : 0;
+          unit.input.z = waypoint!==nearest||length > 3.2 ? dz / (length||1) : 0;
           unit.targetId = nearest.id;
         } else {
           unit.input.x = 0;
@@ -418,11 +434,12 @@ export function createSimulation({
       if (unit.summonKind === 'guardianAngel') {
         const protectedUnit = state.units.get(unit.protectedId);
         if (protectedUnit?.alive && combat.movementMultiplier(unit) > 0) {
-          const dx = protectedUnit.x - unit.x;
-          const dz = protectedUnit.z - unit.z;
+          const waypoint=arenaLayouts.navigationWaypoint(unit,protectedUnit,state.arena,unit.radius)||protectedUnit;
+          const dx = waypoint.x - unit.x;
+          const dz = waypoint.z - unit.z;
           const length = Math.hypot(dx, dz);
-          unit.input.x = length > 1.8 ? dx / length : 0;
-          unit.input.z = length > 1.8 ? dz / length : 0;
+          unit.input.x = waypoint!==protectedUnit||length > 1.8 ? dx / (length||1) : 0;
+          unit.input.z = waypoint!==protectedUnit||length > 1.8 ? dz / (length||1) : 0;
         } else {
           unit.input.x = 0;
           unit.input.z = 0;
@@ -436,12 +453,13 @@ export function createSimulation({
         emit({ type: 'castCancelled', unitId: unit.id, abilityId: unit.cast.abilityId, reason: 'movement' });
         unit.cast = null;
       }
+      const beforeMove={x:unit.x,z:unit.z};
       if (!combat.advanceCharge(unit)) {
         unit.x += unit.input.x * unit.speed * moveMultiplier * fixedDt;
         unit.z += unit.input.z * unit.speed * moveMultiplier * fixedDt;
       }
-      resolvePillarCollisions(unit, state.arena.pillars, unit.radius);
-      resolveArenaBounds(unit, state.arena, unit.radius);
+      resolvePillarCollisions(unit, state.arena.pillars, unit.radius,beforeMove);
+      resolveArenaBounds(unit, state.arena, unit.radius,beforeMove);
       unit.gcd = decrementTimer(unit.gcd);
       unit.trinketCooldown = decrementTimer(unit.trinketCooldown);
       unit.resource = Math.min(unit.maxResource, unit.resource + unit.resourceRegen * fixedDt);
@@ -467,7 +485,7 @@ export function createSimulation({
           if (!completed.channel) {
             const target = state.units.get(completed.targetId);
             const hostileStealth = target?.team !== unit.team && combat.getEffect(target, 'stealth');
-            if (target?.alive && !hostileStealth && distance(unit, target) <= completed.ability.range + unit.radius + target.radius && hasLineOfSight(unit, target, state.arena.pillars, .05)) {
+            if (target?.alive && !hostileStealth && distance(unit, target) <= completed.ability.range + unit.radius + target.radius && hasLineOfSight(unit, target,state.arena.pillars,.05,state.arena)) {
               emit({
                 type: 'actionComplete', unitId: unit.id, abilityId: completed.abilityId,
                 abilityName: completed.ability.name, abilityType: completed.ability.type,
@@ -500,6 +518,7 @@ export function createSimulation({
       resolvePillarCollisions(unit, state.arena.pillars, unit.radius);
       resolveArenaBounds(unit, state.arena, unit.radius);
     }
+    combat.tickSmokeBombs();
   }
 
   function step(elapsed) {
@@ -524,10 +543,13 @@ export function createSimulation({
       time: round(state.time),
       tick: state.tick,
       dampening: round(state.dampening),
+      smokeBombs: combat.smokeBombSnapshot(),
       arena: {
         theme: state.arena.theme,
         x: state.arena.x,
         z: state.arena.z,
+        preparation: state.arena.preparation ? {...state.arena.preparation} : null,
+        boundaryWalls: state.arena.boundaryWalls.map(wall=>({...wall})),
         pillars: state.arena.pillars.map(pillar => ({ ...pillar }))
       },
       units: [...state.units.values()].map(unit => ({
@@ -596,7 +618,7 @@ export function createSimulation({
     hasLineOfSight: (fromId, toId) => {
       const from = state.units.get(fromId);
       const to = state.units.get(toId);
-      return !!from && !!to && hasLineOfSight(from, to, state.arena.pillars, .05);
+      return !!from && !!to && hasLineOfSight(from, to,state.arena.pillars,.05,state.arena);
     }
   };
 }

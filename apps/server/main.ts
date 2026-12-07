@@ -82,6 +82,10 @@ function playerSummary(live: LiveRoom) {
     slot: player.slot,
     unitId: player.unitId,
     classId: player.classId,
+    appearance: player.appearance,
+    appearanceStyle: player.appearanceStyle,
+    armourLook: player.armourLook,
+    weaponLook: player.weaponLook,
     displayName: player.displayName,
     itemLevel: 990,
     connected: player.connected,
@@ -130,6 +134,16 @@ function rejectAccount(socket: WebSocket, result: Record<string, unknown>) {
   try{socket.close(4003,'account access denied');}catch{/* already closed */}
 }
 
+async function authorizeSocket(socket: WebSocket, fresh = false) {
+  if(socket.readyState!==WebSocket.OPEN)return false;
+  const result=await accounts.authorize(socket,{fresh});
+  if(!result.allowed){rejectAccount(socket,result);return false;}
+  // A pending request may have been replaced, closed, or revoked while its
+  // account lookup was in flight. Never apply its old affirmative response.
+  const current=accounts.current(socket);
+  return socket.readyState===WebSocket.OPEN&&!!current&&current.playerId===result.playerId;
+}
+
 async function join(socket: WebSocket, message: Record<string, unknown>) {
   const roomCode = cleanCode(message.roomCode);
   const clientId = cleanId(message.clientId);
@@ -151,7 +165,7 @@ async function join(socket: WebSocket, message: Record<string, unknown>) {
   }
   const account=await accounts.verify(socket,message.playTicket,{refresh:!!accounts.current(socket)});
   if(!account.allowed){rejectAccount(socket,account);return;}
-  if(socket.readyState!==WebSocket.OPEN)return;
+  if(socket.readyState!==WebSocket.OPEN||accounts.current(socket)?.playerId!==account.playerId)return;
   const existingRoom=liveRooms.get(roomCode)?.room;
   const oldPlayer=[...(existingRoom?.players.values()||[])].find(player=>player.clientId===clientId);
   const tokenSlot=sessionToken?existingRoom?.sessions.get(sessionToken):null;
@@ -166,7 +180,7 @@ async function join(socket: WebSocket, message: Record<string, unknown>) {
     return;
   }
   live.room.expireDisconnected();
-  const result = live.room.join({ clientId, classId, talents, displayName, format, sessionToken: sessionToken || null });
+  const result = live.room.join({ clientId, classId, talents, appearance: message.appearance, appearanceStyle: message.appearanceStyle, armourLook: message.armourLook, weaponLook: message.weaponLook, displayName, format, sessionToken: sessionToken || null });
   if (!result.ok) {
     json(socket, { type: 'error', reason: result.reason });
     return;
@@ -207,13 +221,17 @@ async function handle(socket: WebSocket, message: Record<string, unknown>) {
     return;
   }
   if(message.type==='authenticate'){
-    if(!socketState.has(socket)){rejectAccount(socket,{code:'ACCOUNT_AUTH_REQUIRED'});return;}
+    const originalState=socketState.get(socket);
+    if(!originalState){rejectAccount(socket,{code:'ACCOUNT_AUTH_REQUIRED'});return;}
     const result=await accounts.verify(socket,message.playTicket,{refresh:true});
-    if(!result.allowed)rejectAccount(socket,result);else json(socket,{type:'accountVerified',expiresAt:result.expiresAt});
+    if(!result.allowed)rejectAccount(socket,result);
+    else if(socket.readyState===WebSocket.OPEN&&socketState.get(socket)===originalState&&accounts.current(socket)?.playerId===result.playerId)
+      json(socket,{type:'accountVerified',expiresAt:result.expiresAt});
     return;
   }
-  if(!accounts.current(socket)){rejectAccount(socket,{code:'ACCOUNT_AUTH_REQUIRED'});return;}
   const state = socketState.get(socket);
+  if(!await authorizeSocket(socket,message.type==='ready'&&message.ready===true||message.type==='preparationReady'))return;
+  if(socketState.get(socket)!==state)return;
   const live = state ? liveRooms.get(state.roomCode) : null;
   if (!state || !live || live.sockets.get(state.clientId) !== socket) {
     json(socket, { type: 'error', reason: 'not_joined' });
@@ -232,6 +250,14 @@ async function handle(socket: WebSocket, message: Record<string, unknown>) {
     return;
   }
   if (message.type === 'start') {
+    // Recheck EVERY participating account at this boundary, including a guest
+    // who readied before being banned and now sends no further browser messages.
+    const participants=[...live.sockets.entries()];
+    const permitted=await Promise.all(participants.map(([,peer])=>authorizeSocket(peer,true)));
+    if(socket.readyState!==WebSocket.OPEN||socketState.get(socket)!==state||live.sockets.get(state.clientId)!==socket)return;
+    if(permitted.some(allowed=>!allowed)||live.sockets.size!==participants.length||participants.some(([id,peer])=>live.sockets.get(id)!==peer)){
+      json(socket,{type:'startAck',ok:false,reason:'players_not_ready'});return;
+    }
     const requestedFormat = cleanFormat(message.format);
     const result = live.room.start(state.clientId, requestedFormat);
     json(socket, { type: 'startAck', ...result });
@@ -240,6 +266,7 @@ async function handle(socket: WebSocket, message: Record<string, unknown>) {
         type: 'matchStart',
         phase: result.phase,
         countdownRemaining: result.countdownRemaining,
+        preparation: result.preparation,
         seed: result.seed,
         format: result.format,
         controlledUnits: Object.fromEntries([...live.room.players.values()].map((player) => [player.clientId, player.unitId])),
@@ -254,8 +281,27 @@ async function handle(socket: WebSocket, message: Record<string, unknown>) {
     return;
   }
   if(message.type==='ready'){
-    if(live.room.setReady(state.clientId,message.ready===true))broadcastLobby(live);
+    if(live.room.setReady(state.clientId,message.ready===true,message.appearance,message.classId,message.appearanceStyle,message.armourLook,message.weaponLook))broadcastLobby(live);
     else json(socket,{type:'error',reason:'ready_change_rejected'});return;
+  }
+  if(message.type==='preparationReady'){
+    const participants=[...live.sockets.entries()];
+    const permitted=await Promise.all(participants.map(([,peer])=>authorizeSocket(peer,true)));
+    if(socket.readyState!==WebSocket.OPEN||socketState.get(socket)!==state||live.sockets.get(state.clientId)!==socket)return;
+    if(permitted.some(allowed=>!allowed)||live.sockets.size!==participants.length||participants.some(([id,peer])=>live.sockets.get(id)!==peer)){
+      json(socket,{type:'preparationReadyAck',ok:false,reason:'players_not_ready'});return;
+    }
+    json(socket,{type:'preparationReadyAck',...live.room.preparationReady(state.clientId)});
+    for(const [clientId,peer] of live.sockets){const snapshot=live.room.snapshotFor(clientId);if(snapshot)json(peer,{type:'snapshot',...snapshot});}
+    return;
+  }
+  if(message.type==='preparationBuild'){
+    const classId=cleanId(message.classId);
+    const talents=message.talents&&typeof message.talents==='object'&&!Array.isArray(message.talents)
+      ?Object.fromEntries(Object.entries(message.talents as Record<string,unknown>).slice(0,64).map(([id,rank])=>[cleanId(id),Math.max(0,Math.min(3,Number(rank)||0))])):null;
+    json(socket,{type:'preparationBuildAck',...live.room.preparationBuild(state.clientId,classId,talents)});
+    for(const [clientId,peer] of live.sockets){const snapshot=live.room.snapshotFor(clientId);if(snapshot)json(peer,{type:'snapshot',...snapshot});}
+    return;
   }
   if (message.type === 'class') {
     const classId = cleanId(message.classId);
@@ -264,7 +310,7 @@ async function handle(socket: WebSocket, message: Record<string, unknown>) {
         .slice(0, 64)
         .map(([id, rank]) => [cleanId(id), Math.max(0, Math.min(3, Number(rank) || 0))]))
       : {};
-    if (live.room.updateClass(state.clientId, classId, talents)) broadcastLobby(live);
+    if (live.room.updateClass(state.clientId, classId, talents, message.appearance, message.appearanceStyle, message.armourLook,message.weaponLook)) broadcastLobby(live);
     else json(socket, { type: 'error', reason: 'class_change_rejected' });
     return;
   }
@@ -373,7 +419,7 @@ Deno.serve((request: Request) => {
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
     return Response.json({
       service: 'Aetherfall authoritative co-op',
-      release: '2.63.3',
+      release: '2.65.7',
       protocol: PROTOCOL_VERSION,
       tickRate: TICK_RATE,
       snapshotRate: SNAPSHOT_RATE,

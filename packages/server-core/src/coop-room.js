@@ -3,10 +3,41 @@ import { getClass } from '../../content/src/catalogue.js';
 import { BOT_TALENT_LOADOUTS, BotDirector } from './bot-director.js';
 import {normalizedVitals,botBuild,limitTalentPools} from '../../content/src/combat-tuning.js';
 import {createRandom} from '../../simulation/src/random.js';
+import {arenaLayouts} from '../../content/src/arena-layouts.js';
+import {resolveUnitCollisions} from '../../simulation/src/geometry.js';
 
 const HUMAN_SLOTS = Object.freeze(['player1', 'player2']);
 const MATCH_COUNTDOWN_SECONDS = 3;
 const ONLINE_ITEM_LEVEL = 990;
+const nativeAppearances = new Set(['original', 'human', 'orc', 'gnome', 'moonelf', 'dwarf', 'revenant', 'hornkin', 'troll']);
+const rosterAppearance = /^roster:(human|dwarf|gnome|nightelf|orc|undead|tauren|troll)-(male|female)$/;
+
+function publicAppearance(value) {
+  if (typeof value === 'string' && value.length <= 24 && (nativeAppearances.has(value) || rosterAppearance.test(value))) return value;
+  return undefined;
+}
+function validAppearanceStyle(value) {
+  return Number.isInteger(value) && ((value >= 0 && value < 80) || (value >= 1024 && value <= 130543));
+}
+
+function validArmourLook(value) {
+  return typeof value === 'string' && /^[0-9abc]{10}(?:-[1-9a-i])?$/.test(value);
+}
+
+function validWeaponLook(value) {
+  return typeof value === 'string' && /^[0-9a-h][0-7]$/.test(value);
+}
+
+function updateAppearance(player, appearance, style, armourLook, weaponLook, newClass = false) {
+  const selected = publicAppearance(appearance);
+  if (selected || newClass) player.appearance = selected;
+  if (validAppearanceStyle(style)) player.appearanceStyle = style;
+  else if (newClass) player.appearanceStyle = 0;
+  if (validArmourLook(armourLook)) player.armourLook = armourLook;
+  else if (newClass) player.armourLook = undefined;
+  if (validWeaponLook(weaponLook)) player.weaponLook = weaponLook;
+  else if (newClass) player.weaponLook = undefined;
+}
 /* Bot feel, kept in step with the offline game so online bots do not read as a
    different, harsher opponent. These are the tiers the offline client uses in
    botDifficultyProfile():
@@ -56,6 +87,7 @@ export class CoopRoom {
     this.sessions = new Map();
     this.simulation = null;
     this.botDirector = null;
+    this.preparationReadyPlayers = new Set();
   }
 
   get host() {
@@ -66,7 +98,7 @@ export class CoopRoom {
     return HUMAN_SLOTS.every(slot => this.players.get(slot)?.connected && this.players.get(slot)?.lockedIn);
   }
 
-  join({ clientId, classId, talents = {}, displayName = '', format = this.format, sessionToken = null }) {
+  join({ clientId, classId, talents = {}, appearance, appearanceStyle, armourLook, weaponLook, displayName = '', format = this.format, sessionToken = null }) {
     if (!clientId || !getClass(classId)) return { ok: false, reason: 'invalid_player' };
     if (sessionToken && this.sessions.has(sessionToken)) {
       const slot = this.sessions.get(sessionToken);
@@ -74,6 +106,7 @@ export class CoopRoom {
       if (!player) return { ok: false, reason: 'expired_session' };
       player.clientId = clientId;
       if(this.phase==='lobby'&&!player.lockedIn)player.talents = limitTalentPools(player.classId,talents);
+      if (this.phase === 'lobby' && !player.lockedIn && player.classId === classId) updateAppearance(player, appearance, appearanceStyle, armourLook, weaponLook);
       player.displayName = String(displayName || player.displayName || classId).slice(0, 24);
       player.connected = true;
       player.disconnectedAt = null;
@@ -90,6 +123,10 @@ export class CoopRoom {
       unitId: slot,
       clientId,
       classId,
+      appearance: publicAppearance(appearance),
+      appearanceStyle: validAppearanceStyle(appearanceStyle) ? appearanceStyle : 0,
+      armourLook: validArmourLook(armourLook) ? armourLook : undefined,
+      weaponLook: validWeaponLook(weaponLook) ? weaponLook : undefined,
       displayName: String(displayName || classId).slice(0, 24),
       itemLevel: ONLINE_ITEM_LEVEL,
       talents: limitTalentPools(classId,talents),
@@ -124,21 +161,28 @@ export class CoopRoom {
     if (!player) return false;
     player.connected = false;
     player.disconnectedAt = this.now();
+    this.preparationReadyPlayers.delete(player.unitId);
+    // A revoked/disconnected browser must not leave its last held movement
+    // input running for the entire reconnect grace period.
+    const unit=this.simulation?.state.units.get(player.unitId);
+    if(unit?.input){unit.input.x=0;unit.input.z=0;}
     return true;
   }
 
-  updateClass(clientId, classId, talents = {}) {
+  updateClass(clientId, classId, talents = {}, appearance, appearanceStyle, armourLook, weaponLook) {
     if (this.phase !== 'lobby' || !getClass(classId)) return false;
     const player = this.#connectedPlayer(clientId);
     if (!player) return false;
     if(player.lockedIn)return false;
+    updateAppearance(player, appearance, appearanceStyle, armourLook, weaponLook, classId !== player.classId);
     player.classId = classId;
     player.talents = limitTalentPools(player.classId,talents);
     return true;
   }
 
-  setReady(clientId,ready){
+  setReady(clientId,ready,appearance,classId,appearanceStyle,armourLook,weaponLook){
     const player=this.#connectedPlayer(clientId);if(!player||this.phase!=='lobby')return false;
+    if (ready === true && !player.lockedIn && classId === player.classId) updateAppearance(player, appearance, appearanceStyle, armourLook, weaponLook);
     player.lockedIn=ready===true;return true;
   }
 
@@ -162,6 +206,7 @@ export class CoopRoom {
     this.countdownRemaining = 0;
     this.simulation = null;
     this.botDirector = null;
+    this.preparationReadyPlayers.clear();
   }
 
   returnToLobby(clientId) {
@@ -194,7 +239,8 @@ export class CoopRoom {
     if (!this.ready) return { ok: false, reason: 'players_not_ready' };
     this.phase = 'countdown';
     this.round += 1;
-    this.countdownRemaining = MATCH_COUNTDOWN_SECONDS;
+    this.preparationReadyPlayers.clear();
+    this.countdownRemaining = this.arena.preparation ? this.arena.preparation.seconds : MATCH_COUNTDOWN_SECONDS;
     const rosterEntry = (id, team, classId, x, z, talents = {}, displayName = classId) => {
       return {
         id, team, classId, displayName, itemLevel: ONLINE_ITEM_LEVEL,
@@ -223,6 +269,10 @@ export class CoopRoom {
         rosterEntry('bot1', 'enemies', damageClass, 16, -4, botTalents(damageClass), `${getClass(damageClass)?.name || damageClass} Bot`),
         rosterEntry('bot2', 'enemies', healerClass, 17, 4, botTalents(healerClass), `${getClass(healerClass)?.name || healerClass} Bot`)
       ];
+    if(this.arena.preparation){
+      const teamIndices=new Map();
+      for(const entry of roster){const index=teamIndices.get(entry.team)||0;Object.assign(entry,arenaLayouts.preparationSpawn(entry.team,index,this.arena),{facing:arenaLayouts.preparationYaw(entry.team,this.arena)});teamIndices.set(entry.team,index+1);}
+    }
     this.simulation = createSimulation({
       seed: this.seed,
       mode: this.format,
@@ -236,13 +286,14 @@ export class CoopRoom {
       countdownRemaining: this.countdownRemaining,
       seed: this.seed,
       format: this.format,
-      snapshot: this.simulation.snapshot()
+      preparation: this.preparationState(),
+      snapshot: this.worldSnapshot()
     };
   }
 
   input(clientId, message) {
     const player = this.#connectedPlayer(clientId);
-    if (!player || this.phase !== 'running') return false;
+    if (!player || !(this.phase === 'running' || this.phase==='countdown'&&this.arena.preparation)) return false;
     return this.simulation.applyInput(player.unitId, message);
   }
 
@@ -260,12 +311,78 @@ export class CoopRoom {
 
   mount(clientId, message) {
     const player = this.#connectedPlayer(clientId);
-    if (!player || this.phase !== 'running') return { ok: false, reason: 'not_running' };
+    if (!player || !(this.phase==='running'||this.phase==='countdown'&&this.arena.preparation)) return { ok: false, reason: 'not_running' };
     return this.simulation.setMounted(player.unitId, !!message.mounted, message.mountId, message.mountSkinId);
   }
 
+  preparationState(){
+    return this.arena.preparation&&this.phase==='countdown'?{readyPlayerIds:[...this.preparationReadyPlayers]}:null;
+  }
+
+  worldSnapshot(){
+    const world=this.simulation.snapshot();
+    // Talents are public match state, not client claims: opponents and build
+    // changes must present the exact abilities the authoritative unit owns.
+    for (const unit of world.units) {
+      unit.talents = {...this.simulation.state.units.get(unit.id)?.talents};
+      const player = this.players.get(unit.id);
+      if (player?.appearance) unit.appearance = player.appearance;
+      if (player?.appearanceStyle) unit.appearanceStyle = player.appearanceStyle;
+      if (player?.weaponLook) unit.weaponLook = player.weaponLook;
+      if (player?.armourLook) unit.armourLook = player.armourLook;
+      else if (unit.id === 'bot1' || unit.id === 'bot2') unit.armourLook = '4444444444'; // Normalized 990 bot set
+    }
+    // Preserve canonical IDs: preparation posts must not become giant pillars
+    // when the renderer matches the server's collision layout to its arena art.
+    world.arena.pillars=world.arena.pillars.map((pillar,index)=>({...pillar,id:this.arena.pillars[index]?.id||pillar.id}));
+    if(this.arena.preparation)world.arena.preparation={...this.arena.preparation};
+    return world;
+  }
+
+  preparationReady(clientId){
+    const player=this.#connectedPlayer(clientId);
+    if(!player||this.phase!=='countdown'||!this.arena.preparation)return {ok:false,reason:'not_preparing'};
+    const unit=this.simulation.state.units.get(player.unitId);
+    if(!unit?.alive||!arenaLayouts.canPullLever(unit,unit.team,this.arena))return {ok:false,reason:'lever_out_of_range'};
+    this.preparationReadyPlayers.add(player.unitId);
+    // Each human controls only their own vote, even when both are teammates.
+    if([...this.players.values()].every(p=>p.connected&&this.preparationReadyPlayers.has(p.unitId))){this.countdownRemaining=0;this.phase='running';}
+    return {ok:true,phase:this.phase};
+  }
+
+  preparationBuild(clientId,classId,talents){
+    const player=this.#connectedPlayer(clientId);
+    if(!player||this.phase!=='countdown'||!this.arena.preparation)return {ok:false,reason:'not_preparing'};
+    if(classId&&classId!==player.classId||!talents||typeof talents!=='object'||Array.isArray(talents))return {ok:false,reason:'invalid_preparation_build'};
+    const unit=this.simulation.state.units.get(player.unitId);if(!unit?.alive)return {ok:false,reason:'unit_unavailable'};
+    player.talents=limitTalentPools(player.classId,talents);
+    Object.assign(unit,normalizedVitals(player.classId,player.talents),{talents:{...player.talents},resource:0,gcd:0,cast:null,shield:0,tigereyeStacks:0,tigereyePalmCounter:0});
+    unit.resource=unit.maxResource;unit.cooldowns.clear();unit.effects.clear();
+    this.preparationReadyPlayers.delete(player.unitId);
+    return {ok:true,talents:{...player.talents}};
+  }
+
+  movePreparation(elapsed){
+    // Preparation has its own movement-only clock. Stepping combat here would
+    // let bots attack, grant resources, tick buffs or advance match dampening.
+    for(let left=elapsed;left>1e-9;){
+      const dt=Math.min(left,1/30);left-=dt;
+      for(const player of this.players.values()){
+        const unit=this.simulation.state.units.get(player.unitId);if(!unit?.alive||!player.connected)continue;
+        const speed=unit.speed*(unit.mounted?1.704:1);
+        unit.x+=unit.input.x*speed*dt;unit.z+=unit.input.z*speed*dt;
+        Object.assign(unit,arenaLayouts.constrainPreparation(unit,unit.team,unit.radius,this.arena));
+        if(unit.jumpY>0||unit.jumpVel){unit.jumpVel-=15.5*dt;unit.jumpY=Math.max(0,unit.jumpY+unit.jumpVel*dt);if(!unit.jumpY)unit.jumpVel=0;}
+      }
+      resolveUnitCollisions(this.simulation.state.units.values());
+      for(const unit of this.simulation.state.units.values())Object.assign(unit,arenaLayouts.constrainPreparation(unit,unit.team,unit.radius,this.arena));
+    }
+  }
+
   tick(elapsed) {
+    if(!Number.isFinite(elapsed)||elapsed<=0)return 0;
     if (this.phase === 'countdown') {
+      if(this.arena.preparation)this.movePreparation(Math.min(elapsed,this.countdownRemaining));
       this.countdownRemaining = Math.max(0, this.countdownRemaining - elapsed);
       if (this.countdownRemaining > 1e-9) return 0;
       this.countdownRemaining = 0;
@@ -289,8 +406,9 @@ export class CoopRoom {
       phase: this.phase,
       format: this.format,
       countdownRemaining: this.countdownRemaining,
+      preparation: this.preparationState(),
       controlledUnitId: player.unitId,
-      world: this.simulation.snapshot()
+      world: this.worldSnapshot()
     };
   }
 

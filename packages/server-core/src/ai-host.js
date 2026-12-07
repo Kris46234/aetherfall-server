@@ -13,7 +13,8 @@ import {
 } from '../generated/ai-controller.generated.js';
 import { catalogue } from '../../content/src/catalogue.js';
 import {classDesign} from '../../content/src/combat-tuning.js';
-import { hasLineOfSight } from '../../simulation/src/geometry.js';
+import { hasLineOfSight,resolveArenaBounds } from '../../simulation/src/geometry.js';
+import { arenaLayouts } from '../../content/src/arena-layouts.js';
 
 const BALANCE = Object.freeze({ arenaX: 32, arenaZ: 22, gcd: 1, unitRadius: .62 });
 
@@ -206,8 +207,10 @@ export function createAiHost(simulation, options) {
     const pillars = state.arena.pillars.map(p => (p.r === undefined ? Object.assign(p, { r: p.radius }) : p));
     const blockingPillar = (a, b) => {
       if (!a || !b) return null;
+      if(!arenaLayouts.segmentInside(a,b,state.arena))return {boundary:true,x:(a.x+b.x)/2,z:(a.z+b.z)/2,r:1};
       const vx = b.x - a.x, vz = b.z - a.z, len2 = vx * vx + vz * vz || .0001;
       for (const p of pillars) {
+        if(p.shape==='box'){if(arenaLayouts.boxBlocks(a,b,p,.18))return p;continue;}
         const t = clamp(((p.x - a.x) * vx + (p.z - a.z) * vz) / len2, 0, 1);
         const cx = a.x + vx * t, cz = a.z + vz * t;
         if (Math.hypot(cx - p.x, cz - p.z) < p.r + .18) return p;
@@ -220,13 +223,11 @@ export function createAiHost(simulation, options) {
       pillars,
       colliders: [],
       blockingPillar,
+      navigationWaypoint: (a,b) => arenaLayouts.navigationWaypoint(a,b,state.arena,BALANCE.unitRadius),
       los: (a, b) => !blockingPillar(a, b),
       /* The simulation resolves bounds and pillar overlap every step; this only keeps
          the AI from walking a unit far outside the arena between ticks. */
-      constrain: (pos) => {
-        pos.x = clamp(pos.x, -state.arena.x, state.arena.x);
-        pos.z = clamp(pos.z, -state.arena.z, state.arena.z);
-      }
+      constrain: (pos,from=null) => {const r=pos.radius||BALANCE.unitRadius;resolveArenaBounds(pos,state.arena,r,from);for(const p of pillars)if(p.shape==='box')arenaLayouts.constrainBox(pos,p,r,from);}
     };
   }
 

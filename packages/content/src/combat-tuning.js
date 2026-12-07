@@ -1,6 +1,8 @@
 import {combatTuning as data} from '../generated/combat-tuning.generated.js';
 import '../generated/class-design.generated.js';
 import '../generated/class-expansion.generated.js';
+import '../generated/storm-spirits.generated.js';
+export const stormSpirits=globalThis.AETHER_STORM_SPIRITS;
 export const classExpansion=globalThis.AETHER_CLASS_EXPANSION;
 export const classDesign=globalThis.AETHER_CLASS_DESIGN;
 export function replaceAbility(classId,talents,ability){const spec=classDesign.replace(classId,talents,{...ability,value:ability.baseValue,cast:ability.castTime,cd:ability.cooldown});return {...ability,...spec,baseValue:spec.value,castTime:spec.cast,cooldown:spec.cd};}

@@ -1,3 +1,4 @@
+import {arenaLayouts} from '../../content/src/arena-layouts.js';
 const EPSILON = 1e-8;
 
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -6,13 +7,13 @@ export function distance(a, b) {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-export function resolveArenaBounds(point, arena, radius = 0) {
-  point.x = clamp(point.x, -arena.x + radius, arena.x - radius);
-  point.z = clamp(point.z, -arena.z + radius, arena.z - radius);
+export function resolveArenaBounds(point, arena, radius = 0, from = null) {
+  arenaLayouts.constrainPoint(point, arena, radius, from);
 }
 
-export function resolvePillarCollisions(point, pillars, radius = 0) {
+export function resolvePillarCollisions(point, pillars, radius = 0, from = null) {
   for (const pillar of pillars) {
+    if(pillar.shape==='box'){arenaLayouts.constrainBox(point,pillar,radius,from);continue;}
     const dx = point.x - pillar.x;
     const dz = point.z - pillar.z;
     const minimum = radius + pillar.radius;
@@ -61,8 +62,9 @@ function segmentDistanceSquared(from, to, point) {
   return (point.x - x) ** 2 + (point.z - z) ** 2;
 }
 
-export function hasLineOfSight(from, to, pillars, clearance = 0) {
+export function hasLineOfSight(from, to, pillars, clearance = 0, arena = null) {
+  if(arena&&!arenaLayouts.segmentInside(from,to,arena))return false;
   return !pillars.some(pillar =>
-    segmentDistanceSquared(from, to, pillar) < (pillar.radius + clearance) ** 2
+    pillar.shape==='box' ? arenaLayouts.boxBlocks(from,to,pillar,clearance) : segmentDistanceSquared(from, to, pillar) < (pillar.radius + clearance) ** 2
   );
 }

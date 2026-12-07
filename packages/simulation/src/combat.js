@@ -1,5 +1,5 @@
 import { distance, hasLineOfSight, resolveArenaBounds, resolvePillarCollisions } from './geometry.js';
-import { replaceAbility, classDesign, classExpansion } from '../../content/src/combat-tuning.js';
+import { replaceAbility, classDesign, classExpansion, stormSpirits } from '../../content/src/combat-tuning.js';
 import { getClass } from '../../content/src/catalogue.js';
 import {createCombatScaling} from './combat-scaling.js';
 
@@ -13,7 +13,7 @@ const BREAKABLE_CONTROL = ['poly', 'sleep', 'blind', 'fear', 'windIncap', 'gouge
 const MELEE_STRIKES = new Set(['Night Slash','Shadowstrike','Eviscerate','Umbral Pounce','Viper Cut','Ribbreaker','Shadow Kick','Zephyr Palm','Cloudstep Kick','Dawncrest Kick','Cyclone Barrage','Fists of Fury','Hurricane Strikes','Hurricane Cleave','Chi Explosion','Disrupting Palm','Valley Sweep','Mortal Swing','Slicing Winds','Charge','Rend','Gushing Wound','Bladestorm Tick']);
 const SELF_TYPES = new Set([
   'monkDefensive', 'fistsChannel', 'whirlingDragonPunch', 'tigereyeBrew', 'karma', 'tigersLust',
-  'healingStreamTotem', 'crimsonVial', 'sharpenBlade', 'reverseHarm',
+  'healingStreamTotem', 'groundingTotem', 'tremorTotem', 'crimsonVial', 'sharpenBlade', 'reverseHarm',
   'paladinGuard', 'paladinSteed', 'warriorGuard', 'shieldSelf', 'buff',
   'reflect', 'shout', 'avatar', 'bladestorm', 'flameNova', 'dash', 'iceBlock',
   'combustion', 'flameShield', 'defensive', 'evasion', 'cloak', 'push',
@@ -25,7 +25,7 @@ const SELF_TYPES = new Set([
 const FRIENDLY_TYPES = new Set([
   'heal', 'holyLight', 'sacrifice', 'bestowFaith', 'shield', 'cleanse', 'hot',
   'spiritBlossom', 'bigHeal', 'ironbark', 'discShield', 'discMend', 'painSuppression',
-  'freedom', 'guardianAngel', 'intercept', 'dreamEcho', 'swiftmend'
+  'freedom', 'guardianAngel', 'intercept', 'dreamEcho', 'swiftmend', 'thorns'
 ]);
 const SUPPORTED_TYPES = new Set([
   'damage', 'meteor', 'leap', 'fistsChannel', 'whirlingDragonPunch', 'windInterrupt', 'windStun', 'touchOfDeath', 'stormbolt',
@@ -41,10 +41,10 @@ const SUPPORTED_TYPES = new Set([
   'interrupt', 'flameShock', 'frostShock', 'totemMastery', 'stormkeeper',
   'soulDot', 'agony', 'unstableAffliction', 'soulDrain', 'fear', 'undyingResolve',
   'hot', 'spiritBlossom', 'bigHeal', 'healerEscape', 'sleep', 'ghanir',
-  'natureSwiftness', 'ironbark', 'discSmite', 'discShield', 'discPenance',
+  'natureSwiftness', 'ironbark', 'thorns', 'discSmite', 'discShield', 'discPenance',
   'discMend', 'discSolace', 'painSuppression', 'ultimateRadiance', 'discFear',
   'discFade', 'archangel', 'darkArchangel', 'angelicBody', 'volcanicEruption', 'avengingWings', 'alterTime'
-  , 'freedom', 'guardianAngel', 'summonInfernal', 'healingStreamTotem'
+  , 'freedom', 'guardianAngel', 'summonInfernal', 'healingStreamTotem', 'groundingTotem', 'tremorTotem'
   , 'reverseHarm', 'crimsonVial', 'gouge', 'groundStun', 'chaosBolt', 'intercept', 'sharpenBlade', 'shadowStrike', 'discPain', 'chiExplosion', 'hurricaneStrikes', 'dreamEcho', 'swiftmend'
 ]);
 const round = value => Number(value.toFixed(4));
@@ -64,11 +64,41 @@ export function createCombatResolver({ state, emit, fixedDt, random }) {
   };
   // Gameplay travel is server-owned; visual effects never decide when damage lands.
   const projectiles = [];
+  // Smoke is a placed world field, never an aura attached to its first victim.
+  const smokeBombs = [];
+  let smokeSequence = 0;
+  function smokeZoneFor(unit) {
+    if(!unit?.alive)return null;
+    let covering=null;
+    for(const zone of smokeBombs)if(zone.expiresAt>state.time&&zone.team!==unit.team&&Math.hypot(unit.x-zone.x,unit.z-zone.z)<=zone.radius&&(!covering||zone.expiresAt>covering.expiresAt))covering=zone;
+    return covering;
+  }
+  function syncSmokeOccupancy(unit) {
+    const zone=smokeZoneFor(unit),current=unit.effects.get('smokeBomb');
+    if(zone){
+      const remaining=Math.max(0,zone.expiresAt-state.time);
+      if(current){current.remaining=remaining;current.sourceId=zone.sourceId;current.zoneId=zone.id;current.x=zone.x;current.z=zone.z;current.radius=zone.radius;}
+      else addEffect(unit,'smokeBomb',remaining,{sourceId:zone.sourceId,zoneId:zone.id,x:zone.x,z:zone.z,radius:zone.radius});
+    }else if(current)removeEffect(unit,'smokeBomb','left_smoke');
+    return !!zone;
+  }
+  function placeSmokeBomb(source,target,duration) {
+    const zone={id:`smoke-${++smokeSequence}`,sourceId:source.id,team:source.team,x:target.x,z:target.z,radius:4,expiresAt:state.time+duration};
+    smokeBombs.push(zone);
+    emit({type:'presentation',cue:'smokeBombField',sourceId:source.id,zoneId:zone.id,x:zone.x,z:zone.z,radius:zone.radius,duration});
+    for(const unit of state.units.values())syncSmokeOccupancy(unit);
+    return zone;
+  }
+  function tickSmokeBombs() {
+    for(let i=smokeBombs.length-1;i>=0;i--)if(smokeBombs[i].expiresAt<=state.time)smokeBombs.splice(i,1);
+    for(const unit of state.units.values())syncSmokeOccupancy(unit);
+  }
+  function smokeBombSnapshot(){return smokeBombs.filter(z=>z.expiresAt>state.time).map(z=>({...z,remaining:round(z.expiresAt-state.time)}));}
   function advanceCharge(unit) {
     const charge = unit.charge;
     if (!charge) return false;
     const target = state.units.get(charge.targetId);
-    if (!unit.alive || !target?.alive || movementMultiplier(unit) <= 0 || !hasLineOfSight(unit, target, state.arena.pillars, .1)) { unit.charge = null; return true; }
+    if (!unit.alive || !target?.alive || movementMultiplier(unit) <= 0 || !hasLineOfSight(unit, target,state.arena.pillars,.1,state.arena)) { unit.charge = null; return true; }
     const dx=target.x-unit.x, dz=target.z-unit.z, length=Math.hypot(dx,dz), step=Math.min(Math.max(0,length-2.5),32*fixedDt);
     if(length>0){unit.x+=dx/length*step;unit.z+=dz/length*step;}
     charge.remaining-=fixedDt;
@@ -87,7 +117,7 @@ export function createCombatResolver({ state, emit, fixedDt, random }) {
     for(let i=projectiles.length-1;i>=0;i--){
       const bolt=projectiles[i],source=state.units.get(bolt.sourceId),target=state.units.get(bolt.targetId);
       bolt.life-=fixedDt;
-      if(!source||!target?.alive||bolt.life<=0||!hasLineOfSight(bolt,target,state.arena.pillars,.05)){projectiles.splice(i,1);continue;}
+      if(!source||!target?.alive||bolt.life<=0||!hasLineOfSight(bolt,target,state.arena.pillars,.05,state.arena)){projectiles.splice(i,1);continue;}
       const dx=target.x-bolt.x,dz=target.z-bolt.z,length=Math.hypot(dx,dz),step=(bolt.speed||22)*fixedDt;
       if(length<=step+.45){
         const hit=damage(source,target,bolt.value,bolt.label||'Chaos Bolt',{school:bolt.school||'shadow'}).hit;
@@ -102,10 +132,15 @@ export function createCombatResolver({ state, emit, fixedDt, random }) {
   }
   function getEffect(unit, type) {
     if (!unit?.effects) return null;
+    if(type==='smokeBomb'){
+      const zone=smokeZoneFor(unit);if(!zone)return null;
+      const marker=unit.effects.get(type)||{type};
+      marker.remaining=zone.expiresAt-state.time;marker.sourceId=zone.sourceId;marker.zoneId=zone.id;marker.x=zone.x;marker.z=zone.z;marker.radius=zone.radius;return marker;
+    }
     return unit.effects.get(type) || [...unit.effects.values()].find(effect => effect.type === type) || null;
   }
 
-  function addEffect(unit, type, duration, data = {}) {
+  function addEffect(unit, type, duration, data = {}, recapAbility = '') {
     // Direct on-hit slows/control must obey the same immunity as DR-based CC.
     if (getEffect(unit, 'bladestorm') && (BLADESTORM_CONTROL.has(type) || type.startsWith('lock_'))) return null;
     const effect = { type, remaining: duration, ...data };
@@ -114,7 +149,7 @@ export function createCombatResolver({ state, emit, fixedDt, random }) {
     if(previous&&source?.classId==='soul'&&['soulScar','agony','unstableAffliction'].includes(type)&&talentRank(source,'soul_curse_weaving'))addEffect(source,'curseWeavingPower',10,{pct:talentRank(source,'soul_curse_weaving')*.02});
     if(previous&&source?.classId==='soul'&&type==='burn'&&data.label==='Immolate'&&talentRank(source,'soul_curse_weaving'))addEffect(source,'curseWeavingPower',10,{pct:talentRank(source,'soul_curse_weaving')*.02});
     unit.effects.set(key, effect);
-    emit({ type: 'effectApplied', unitId: unit.id, effect: type, effectKey: key, duration: round(duration) });
+    emit({ type: 'effectApplied', unitId: unit.id, sourceId:data.sourceId, effect: type, effectKey: key, duration: round(duration), ...(recapAbility?{ability:recapAbility}:{}) });
     return effect;
   }
 
@@ -186,7 +221,6 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
   function prepareAbility(unit, source) {
     const ability = replaceAbility(unit.classId,unit.talents,source);
     if(ability.type==='chiExplosion')ability.cooldown=Math.max(4.5,6-talentRank(unit,'longdash')*.5-talentRank(unit,'wind_nimble_brew')*.25);
-    if(ability.type==='shadowStrike'&&getEffect(unit,'shadowDance')){ability.cooldown=0;ability.cost=14;}
     if(unit.classId==='shadow')Object.assign(ability,classDesign.shadowTalents.modifyAbility(shadowApi,unit,ability));
     if(ability.name==='Verdant Mend'&&getEffect(unit,'emeraldFlight'))ability.castTime=0;
     if (ability.id === 'pala_judgement' || ability.type === 'bestowFaith') ability.cost = 0;
@@ -196,7 +230,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
     if(ability.id==='soul.grasping_gloom')ability.range+=talentRank(unit,'gloomreach');
     if(ability.id==='sage.verdant_mend'&&!getEffect(unit,'emeraldFlight'))ability.castTime=Math.max(.8,ability.castTime-talentRank(unit,'quickmend')*.08);
     if(ability.id==='sage.purifying_light'||ability.id==='pala.cleanse')ability.cooldown=Math.max(6,ability.cooldown-talentRank(unit,'cleanhands')*.5);
-    if(['sage.fae_retreat','sage.lullaby_bloom','sage_natures_grasp'].includes(ability.id))ability.cooldown=Math.max(8,ability.cooldown-talentRank(unit,'sage_root_warden')*2);
+    if(['sage.fae_retreat','sage.lullaby_bloom','sage.brambleburst'].includes(ability.id))ability.cooldown=Math.max(8,ability.cooldown-talentRank(unit,'sage_root_warden')*2);
     if(unit.classId==='sage'&&['Fae Retreat','Ironbark'].includes(ability.name))ability.cooldown=Math.max(12,ability.cooldown-talentRank(unit,'barkskin')*2);
     if(ability.id==='shadow.umbral_pounce')ability.cooldown=Math.max(6,ability.cooldown-talentRank(unit,'pounceflow'));
     if(ability.id==='wind.cloudstep_kick'&&ability.type==='leap')ability.cooldown=Math.max(6,ability.cooldown-talentRank(unit,'longdash')-talentRank(unit,'tigerdash')-talentRank(unit,'wind_nimble_brew'));
@@ -306,7 +340,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       ability.radiant = true;
       ability.castTime = 1.05;
     }
-    if (unit.classId === 'soul') ability.gcd = .5;
+    if (unit.classId === 'soul') ability.gcd = ['Soul Scar','Creeping Torment'].includes(ability.name) ? 1 : .5;
     if (['singleStun', 'shadowInterrupt', 'vendetta', 'shiv', 'interrupt', 'natureSwiftness', 'painSuppression', 'archangel', 'darkArchangel', 'angelicBody'].includes(ability.type)) ability.offGlobal = true;
     if (ability.type === 'leap' && unit.classId === 'shadow') ability.offGlobal = true;
     if (ability.id === 'shadow_garrote' || ability.id === 'storm.skybreaker_pulse' || ability.id === 'storm_lava_burst' || ability.id === 'soul.grasping_gloom') ability.offGlobal = true;
@@ -357,6 +391,12 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       if (valkyr?.alive) return { hit: false, amount: 0, absorbed: 0, immune: true };
       removeEffect(target, 'guardianImmunity', 'guardian_gone');
     }
+    const melee = !!options.melee || MELEE_STRIKES.has(label);
+    if (getEffect(target, 'cloakShadows') && (options.periodic || (options.school !== 'physical' && !melee))) return { hit: false, amount: 0, absorbed: 0, immune: true };
+    if(source.team!==target.team&&!options.grounded&&stormSpirits.canGround(source,label,options.periodic)){
+      const totem=spiritWard(target,'groundingTotem');
+      if(totem){const redirected=damage(source,totem,amount,label,{...options,grounded:true});emit({type:'presentation',cue:'groundingIntercept',sourceId:source.id,targetId:totem.id,protectedId:target.id});return {hit:false,amount:0,absorbed:0,grounded:redirected.amount};}
+    }
     const sacrifice = getEffect(target, 'sacrifice');
     const protector = sacrifice ? state.units.get(sacrifice.sourceId) : null;
     if (protector?.alive && protector !== target && !options.redirected) {
@@ -365,13 +405,11 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       return { hit: redirected.hit, amount: 0, absorbed: 0, redirected: redirected.amount };
     }
     const reflection = getEffect(target, 'reflect');
-    const melee = !!options.melee || MELEE_STRIKES.has(label);
     if (reflection && !options.cannotReflect && options.school !== 'physical' && !melee) {
       removeEffect(target, 'reflect', 'triggered');
       emit({ type: 'spellReflected', sourceId: target.id, targetId: source.id, ability: label });
       return damage(target, source, amount, `${label} (Reflected)`, { ...options, cannotReflect: true });
     }
-    if (getEffect(target, 'cloakShadows') && (options.periodic || (options.school !== 'physical' && !melee))) return { hit: false, amount: 0, absorbed: 0, immune: true };
     if (getEffect(target, 'evasion') && melee && random() < Number(getEffect(target, 'evasion').pct || .50)) return { hit: false, amount: 0, absorbed: 0, dodged: true };
     const comboReady = getEffect(source, 'comboMasteryReady');
     const twilight = getEffect(source, 'twilightSurge');
@@ -397,7 +435,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
     if(aftershock)outgoing*=1+Number(aftershock.pct||0);
     if(curseWeaving)outgoing*=1+Number(curseWeaving.pct||0);
     const chance=scaling.criticalChance(source),chaosCritical=label==='Chaos Bolt';
-    const critical=!options.exact&&(chaosCritical||(!/Holy Shock/i.test(label)&&random()<chance));
+    const critical=!options.exact&&!options.retaliation&&(chaosCritical||(!/Holy Shock/i.test(label)&&random()<chance));
     if(critical)outgoing*=chaosCritical?1.5*(1+chance):1.5;
     if (!Number.isFinite(outgoing) || outgoing <= 0) return { hit: false, amount: 0, absorbed: 0 };
     source.combatUntil = Math.max(Number(source.combatUntil) || 0, state.time + 4);
@@ -428,6 +466,8 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       if (target.shield <= 0) removeEffect(target, 'shield', 'depleted');
     }
     const actual = Math.max(0, Math.round(outgoing));
+    const recapHpBefore=target.hp;
+    if(actual===0&&absorbed>0)emit({type:'absorb',sourceId:source.id,targetId:target.id,ability:label,absorbed:Math.round(absorbed),hpAfter:target.hp});
     if (actual > 0) {
       if(overheat)removeEffect(source,'overheatPower','consumed');
       if(aftershock)removeEffect(source,'aftershockPower','consumed');
@@ -444,7 +484,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       emit({
         type: 'damage', sourceId: source.id, targetId: target.id,
         ability: label, amount: actual, absorbed: Math.round(absorbed), critical,
-        periodic: !!options.periodic
+        periodic: !!options.periodic, hpAfter:target.hp, overkill:Math.max(0,actual-recapHpBefore)
       });
       if (source.classId === 'flame' && label === 'Cinder Bolt' && talentRank(source, 'meteorimpact') > 0 && getEffect(target, 'burn')?.sourceId === source.id) {
         const readyAt = Number(source.cooldowns.get('flame.meteor') || 0);
@@ -490,6 +530,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
           target.cauterizeConsumed = true;
           target.hp = Math.max(1, Math.round(target.maxHp * .30));
           addEffect(target, 'cauterizeDoom', 5, { sourceId: source.id });
+          emit({type:'healthRestore',unitId:target.id,ability:'Cauterize',amount:target.hp,hpAfter:target.hp});
           emit({ type: 'presentation', cue: 'cauterize', sourceId: target.id, targetId: target.id, duration: 5 });
         } else {
           target.alive = false;
@@ -503,14 +544,26 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         }
       }
     }
-    if(actual>0){classFlowHit(source,target,label,options);classExpansion.onHit(expansionApi,source,target,{label,amount:actual,periodic:!!options.periodic});if(expansionDamage>1)emit({type:'presentation',cue:'classTalentImpact',sourceId:source.id,targetId:target.id,label});}
+    if(actual>0){classFlowHit(source,target,label,options);if(!options.retaliation)classExpansion.onHit(expansionApi,source,target,{label,amount:actual,periodic:!!options.periodic,stormkeeperSpark:!!options.stormkeeperSpark});if(expansionDamage>1)emit({type:'presentation',cue:'classTalentImpact',sourceId:source.id,targetId:target.id,label});}
+    const thorns=getEffect(target,'thorns'),thornCaster=thorns&&state.units.get(thorns.sourceId);
+    if(target.alive&&source.alive&&source.team!==target.team&&(actual>0||absorbed>0)&&thornCaster?.alive&&classDesign.lifesage.thornsMelee(label,options)){
+      const ready=thorns.nextByAttacker||(thorns.nextByAttacker={});
+      if(state.time>=Number(ready[source.id]||0)){
+        ready[source.id]=state.time+1;
+        const reply=damage(thornCaster,source,thorns.value||90,'Thorns',{school:'nature',cannotReflect:true,retaliation:true});
+        if(reply.hit&&source.alive&&!getEffect(source,'freedom')&&!getEffect(source,'tigersLust'))addEffect(source,'slow',4,{pct:.5,sourceId:thornCaster.id,label:'Thorns'});
+        emit({type:'presentation',cue:'thornRetaliation',sourceId:target.id,targetId:source.id});
+      }
+    }
     return { hit: true, amount: actual, absorbed: Math.round(absorbed) };
   }
 
   function heal(source, target, amount, label, options={}) {
+    // Spirit Totems have a fixed, destroyable health budget in both modes.
+    if(stormSpirits.specs[target?.summonKind])return 0;
     if(source?.classId==='sage'&&label==='Verdant Mend'&&getEffect(source,'renewalVerdant')){amount*=2.5;removeEffect(source,'renewalVerdant','consumed');}
     if (!source?.alive || !target?.alive) return 0;
-    if(getEffect(target,'smokeBomb')&&source!==target)return 0;
+    if(syncSmokeOccupancy(target)&&source!==target)return 0;
     const wound = getEffect(target, 'mortalWound');
     const woundMult = wound ? Math.max(0, 1 - Number(wound.pct || .40)) : 1;
     const periodic = /Blooming Echo|Rejuvenate|Lifebloom|Dream Breath|Spirit Blossom|Atonement|Bloodsteel|Affliction Siphon|Grove Echo|Beacon Mirror|Jade Brawler/i.test(String(label||''));
@@ -535,7 +588,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       target.hp += actual;
       source.stats.healing += actual;
       source.stats.healingByAbility[label] = (source.stats.healingByAbility[label] || 0) + actual;
-      emit({ type: 'healing', sourceId: source.id, targetId: target.id, ability: label, amount: actual, critical, periodic: expansionPeriodic });
+      emit({ type: 'healing', sourceId: source.id, targetId: target.id, ability: label, amount: actual, critical, periodic: expansionPeriodic, hpAfter:target.hp });
     }
     if(source.classId==='storm'&&label==='Healing Surge'&&talentRank(source,'grounded')>0){applyShield(source,target,target.maxHp*.05*talentRank(source,'grounded')*(1+talentRank(source,'storm_earthen_harmony')*.15),8);if(hasTalent(source,'storm_resurgence'))source.resource=Math.min(source.maxResource,source.resource+3);if(talentRank(source,'storm_elemental_equilibrium'))addEffect(source,'elementalEquilibrium',10);}
     if(source.classId==='sage'&&label==='Verdant Mend'&&actual>0&&talentRank(source,'wildgrowth')>0&&[...target.effects.values()].some(effect=>effect.type==='hot'&&effect.sourceId===source.id)){
@@ -551,7 +604,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
     if(source.classId==='sage'&&['Verdant Mend','Renewal Tide','Swiftmend'].includes(label)){
       if(label==='Verdant Mend')removeEffect(source,'emeraldFlight','consumed');
       if(hasTalent(source,'sage_dream_echo'))for(const ally of state.units.values()){
-        const echo=[...ally.effects.values()].find(e=>e.type==='dreamEcho'&&e.sourceId===source.id);if(!echo||echo.sourceId!==source.id||!ally.alive||ally.team!==source.team||distance(source,ally)>28||!hasLineOfSight(source,ally,state.arena.pillars,.05))continue;
+        const echo=[...ally.effects.values()].find(e=>e.type==='dreamEcho'&&e.sourceId===source.id);if(!echo||echo.sourceId!==source.id||!ally.alive||ally.team!==source.team||distance(source,ally)>28||!hasLineOfSight(source,ally,state.arena.pillars,.05,state.arena))continue;
         removeEffect(ally,echo.effectKey||`dreamEcho:${source.id}`,'consumed');if(ally!==target)heal(source,ally,amount*.45,'Dream Echo');
       }
     }
@@ -562,14 +615,17 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
   function applyShield(source, target, amount, duration, label='') {
     const soulBonus=source.classId==='soul'?1+talentRank(source,'soul_barrier_rites')*.03:1;
     const palaBonus=source.classId==='pala'?1+talentRank(source,'guardianlight')*.04:1;
-    const value = Math.round(Number(amount) * soulBonus * palaBonus * (getEffect(source, 'totemMastery') ? 1.05 : 1) * (1 - state.dampening));
+    const value = Math.round(Number(amount) * soulBonus * palaBonus * (classDesign.stormRotation.inTotemField(source,getEffect(source, 'totemMastery')) ? 1.05 : 1) * (1 - state.dampening));
     target.shield = Math.max(target.shield, value);
-    addEffect(target, 'shield', duration, { value });
+    const visualStyle=source.classId==='disc'?'discipline':source.classId==='flame'?'fire':null;
+    addEffect(target, 'shield', duration, { value, sourceId:source.id, ...(visualStyle?{visualStyle}:{}) }, label);
     source.stats.absorb += value;
     return value;
   }
 
+  function spiritWard(unit,kind){return stormSpirits.findTotem(state.units.values(),unit,kind,(a,b)=>hasLineOfSight(a,b,state.arena.pillars,.05,state.arena));}
   function applyCrowdControl(target, type, duration, category) {
+    if(['fear','poly'].includes(type)&&spiritWard(target,'tremorTotem')){emit({type:'crowdControlImmune',unitId:target.id,effect:type,category,reason:'tremorTotem'});return 0;}
     if (getEffect(target, 'iceBlock')) return 0;
     if (getEffect(target, 'freedom') && (type === 'root' || type === 'slow')) return 0;
     if (getEffect(target, 'bladestorm') && (BLADESTORM_CONTROL.has(type) || type.startsWith('lock_'))) {
@@ -650,7 +706,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
     emit({ type: 'presentation', cue: 'infernalLanding', sourceId: source.id, targetId: infernalId, x: round(x), z: round(z), duration: 10 });
     for (const enemy of state.units.values()) {
       if (!enemy.alive || enemy.team === source.team || enemy.summonKind || Math.hypot(enemy.x - x, enemy.z - z) > 5) continue;
-      if (!hasLineOfSight(infernal, enemy, state.arena.pillars, .05)) continue;
+      if (!hasLineOfSight(infernal, enemy,state.arena.pillars,.05,state.arena)) continue;
       damage(source, enemy, baseValue, 'Infernal Landing', { school: 'shadow' });
       applyCrowdControl(enemy, 'stun', 2, 'stun');
       addEffect(enemy, 'infernalExposure', 10, { sourceId: source.id });
@@ -663,6 +719,16 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
     try{const result=resolveAbilityCore(source,ability,target);if(source.alive)classExpansion.onResolve(expansionApi,source,target||source,ability);return result;}finally{expansionCast=previous;}
   }
   function resolveAbilityCore(source, ability, target) {
+    if(ability.name==='Thorns'){
+      addEffect(target,'thorns',12,{sourceId:source.id,value:ability.baseValue||90,nextByAttacker:{},label:'Thorns'});
+      emit({type:'presentation',cue:'thorns',sourceId:source.id,targetId:target.id});return true;
+    }
+    if(ability.name==='Brambleburst'){
+      const point={x:target.x,z:target.z},hit=damage(source,target,ability.damageValue||360,'Brambleburst',{school:'nature'}).hit;
+      for(const enemy of state.units.values())if(enemy!==target&&enemy.alive&&enemy.team!==source.team&&distance(enemy,point)<=(ability.splashRadius||4)&&hasLineOfSight(point,enemy,state.arena.pillars,.05,state.arena)&&hasLineOfSight(source,enemy,state.arena.pillars,.05,state.arena))damage(source,enemy,ability.splashValue||150,'Brambleburst Splinters',{school:'nature'});
+      if(hit&&target.alive)applyCrowdControl(target,'root',3,'root');
+      emit({type:'presentation',cue:'brambleburst',sourceId:source.id,targetId:target.id});return hit;
+    }
     if(ability.type==='cheapShot'){
       const mode=classDesign.shadowTalents.followupMode(shadowApi,source);if(!mode)return false;
       if(mode==='veil')removeEffect(source,'cheapReady','consumed');removeEffect(source,'stealth','attacking');
@@ -670,7 +736,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       return applyCrowdControl(target,'cheapStun',3,'stun')>0;
     }
     if(ability.name==='Dream Breath'){
-      for(const ally of state.units.values())if(classDesign.lifesage.inBreath(source,target,ally)&&hasLineOfSight(source,ally,state.arena.pillars,.05)){
+      for(const ally of state.units.values())if(classDesign.lifesage.inBreath(source,target,ally)&&hasLineOfSight(source,ally,state.arena.pillars,.05,state.arena)){
         heal(source,ally,ability.baseValue,'Dream Breath');addEffect(ally,'hot',6,{effectKey:`dreamBreath:${source.id}`,sourceId:source.id,label:'Dream Breath',value:ability.tickValue||45,interval:1,tickRemaining:1});
       }
       emit({type:'presentation',cue:'dreamBreath',sourceId:source.id,targetId:target.id,x:target.x,z:target.z});return true;
@@ -692,7 +758,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
     if(ability.type==='chiExplosion'){
       const chi=Math.min(4,Number(getEffect(source,'chi')?.stacks||0));if(!chi)return false;removeEffect(source,'chi','consumed');const value=(ability.baseValue+56*chi)*(getEffect(source,'windlordReady')?1.15:1);removeEffect(source,'windlordReady','consumed');
       damage(source,target,value,'Chi Explosion',{school:'wind',melee:true});
-      if(chi>=3)for(const enemy of state.units.values())if(enemy!==target&&enemy.alive&&enemy.team!==source.team&&distance(enemy,target)<=5&&hasLineOfSight(source,enemy,state.arena.pillars,.05))damage(source,enemy,value*.5,'Chi Explosion Cleave',{school:'wind'});
+      if(chi>=3)for(const enemy of state.units.values())if(enemy!==target&&enemy.alive&&enemy.team!==source.team&&distance(enemy,target)<=5&&hasLineOfSight(source,enemy,state.arena.pillars,.05,state.arena))damage(source,enemy,value*.5,'Chi Explosion Cleave',{school:'wind'});
       if(chi===4&&hasTalent(source,'wind_tigereye_brew'))source.tigereyeStacks=Math.min(6,source.tigereyeStacks+2);
       emit({type:'presentation',cue:'chiExplosion',sourceId:source.id,targetId:target.id,chi});return true;
     }
@@ -811,7 +877,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       case 'windStun': {
         for (const unit of state.units.values()) {
           if (unit.team === source.team || !unit.alive || distance(source, unit) > 5.4) continue;
-          if (!hasLineOfSight(source, unit, state.arena.pillars, .05)) continue;
+          if (!hasLineOfSight(source, unit,state.arena.pillars,.05,state.arena)) continue;
           if (damage(source, unit, ability.baseValue, label).hit) applyCrowdControl(unit, 'stun', 5, 'stun');
         }
         return true;
@@ -828,7 +894,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         let hits = 0;
         for (const unit of state.units.values()) {
           if (unit.team === source.team || !unit.alive || distance(source, unit) > 5.5) continue;
-          if (!hasLineOfSight(source, unit, state.arena.pillars, .05)) continue;
+          if (!hasLineOfSight(source, unit,state.arena.pillars,.05,state.arena)) continue;
           if (damage(source, unit, ability.baseValue, label, { school: 'wind', melee: true }).hit) hits += 1;
         }
         emit({ type: 'presentation', cue: 'whirlingDragonPunch', sourceId: source.id, hits });
@@ -926,7 +992,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       }
       case 'reverseHarm': {
         const actual=heal(source,source,source.maxHp*.16,'Reverse Harm');
-        const enemy=[...state.units.values()].filter(u=>u.alive&&u.team!==source.team&&distance(source,u)<=5&&hasLineOfSight(source,u,state.arena.pillars,.05)).sort((a,b)=>distance(source,a)-distance(source,b))[0];
+        const enemy=[...state.units.values()].filter(u=>u.alive&&u.team!==source.team&&distance(source,u)<=5&&hasLineOfSight(source,u,state.arena.pillars,.05,state.arena)).sort((a,b)=>distance(source,a)-distance(source,b))[0];
         if(actual&&enemy)damage(source,enemy,actual,'Reverse Harm',{school:'nature',exact:true});
         return true;
       }
@@ -959,7 +1025,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         for (const enemy of state.units.values()) {
           if (!enemy.alive || enemy.team === source.team || enemy.summonKind) continue;
           if (distance(target, enemy) > 4.5) continue;
-          if (!hasLineOfSight(source, enemy, state.arena.pillars, .05)) continue;
+          if (!hasLineOfSight(source, enemy,state.arena.pillars,.05,state.arena)) continue;
           damage(source, enemy, ability.baseValue || 42, label, { school: 'shadow' });
           applyCrowdControl(enemy, 'stun', 3, 'stun');
           hits++;
@@ -968,18 +1034,21 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         emit({ type: 'presentation', cue: 'shadowfury', sourceId: source.id, x: round(target.x), z: round(target.z), hits });
         return true;
       }
+      case 'groundingTotem':
+      case 'tremorTotem':
       case 'healingStreamTotem': {
+        const spec=stormSpirits.specs[ability.type];
         const totemId = `totem-${source.id}-${state.tick}`;
         for (const existing of state.units.values()) {
-          if (existing.summonKind === 'healingStreamTotem' && existing.ownerId === source.id && existing.alive) {
+          if (stormSpirits.specs[existing.summonKind] && existing.ownerId === source.id && existing.alive) {
             existing.alive = false; existing.hp = 0;
             emit({ type: 'death', unitId: existing.id, killerId: null, expired: true });
           }
         }
         state.units.set(totemId, {
-          id: totemId, team: source.team, classId: 'storm', displayName: 'Healing Stream Totem', itemLevel: 990,
-          summonKind: 'healingStreamTotem', ownerId: source.id, x: source.x, z: source.z,
-          radius: .42, speed: 0, hp: 280, maxHp: 280,
+          id: totemId, team: source.team, classId: 'storm', displayName: spec.name, itemLevel: 990,
+          summonKind: ability.type, ownerId: source.id, x: source.x, z: source.z,
+          radius: .42, speed: 0, hp: spec.hp, maxHp: spec.hp,
           resourceType: 'mana', resource: 0, maxResource: 0, resourceRegen: 0, alive: true, shield: 0,
           effects: new Map(), dr: {
             stun: { level: 0, until: 0 }, fear: { level: 0, until: 0 },
@@ -990,8 +1059,9 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
           cooldowns: new Map(), trinketCooldown: 0, spawnRoll: random()
         });
         const totem = state.units.get(totemId);
-        addEffect(totem, 'totemLifetime', 10, { sourceId: source.id, tickRemaining: 2, interval: 2, healValue: ability.baseValue || 90 });
-        emit({ type: 'presentation', cue: 'healingStreamTotem', sourceId: source.id, targetId: totemId, x: round(source.x), z: round(source.z), duration: 10 });
+        addEffect(totem, 'totemLifetime', spec.duration, { sourceId: source.id, tickRemaining: 2, interval: 2, healValue: ability.baseValue || 90 });
+        if(ability.type==='tremorTotem')for(const ally of state.units.values())if(stormSpirits.protects(totem,ally,'tremorTotem',(a,b)=>hasLineOfSight(a,b,state.arena.pillars,.05,state.arena))){removeEffect(ally,'fear','tremor');removeEffect(ally,'poly','tremor');}
+        emit({ type: 'presentation', cue: ability.type, sourceId: source.id, targetId: totemId, x: round(source.x), z: round(source.z), duration: spec.duration });
         return true;
       }
       case 'summonInfernal': {
@@ -1034,6 +1104,12 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
           addEffect(target, 'mortalWound', 3, { pct: .40, sourceId: source.id });
           addEffect(source, 'sharpenRecovery', 3, { tickRemaining: 1, pct: .03 });
         }
+        // The offline follow-through uses unempowered Mortal Swing base damage:
+        // Warbreaker/Pummel strengthen the initial swing, not each extra slash.
+        if (hit && warbreaker) addEffect(source, 'slicingWinds', 1.02, {
+          sourceId:source.id, targetId:target.id, value:ability.baseValue*.60,
+          tickRemaining:.08, interval:.30, ticks:3
+        });
         return hit;
       }
       case 'charge': {
@@ -1088,7 +1164,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       case 'shout':
         for (const unit of state.units.values()) {
           if (!unit.alive || unit.team === source.team || distance(source, unit) > 8) continue;
-          if (hasLineOfSight(source, unit, state.arena.pillars, .05)) applyCrowdControl(unit, 'fear', ability.baseValue || 4, 'fear');
+          if (hasLineOfSight(source, unit,state.arena.pillars,.05,state.arena)) applyCrowdControl(unit, 'fear', ability.baseValue || 4, 'fear');
         }
         return true;
       case 'warriorGuard':
@@ -1156,7 +1232,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       case 'blind':
       {const applied=applyCrowdControl(target,'blind',ability.baseValue||3,'disorient')>0;if(applied&&hasTalent(source,'shadow_controlled_chaos'))addEffect(source,'controlledChaos',4);return applied;}
       case 'shieldSelf':
-        applyShield(source, source, ability.id === 'soul_dark_pact' ? source.maxHp * .30 : ability.baseValue, 6);
+        applyShield(source, source, ability.id === 'soul_dark_pact' ? source.maxHp * .30 : ability.baseValue, 6, ability.name);
         if (source.classId === 'soul' && ability.id !== 'soul_dark_pact') addEffect(source, 'interruptWard', 6);
         if (source.classId === 'storm') addEffect(source, 'staticAegisGuard', 6, { reduction: .20 });
         return true;
@@ -1164,7 +1240,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         let landed = false;
         for (const unit of state.units.values()) {
           if (!unit.alive || unit.team === source.team || distance(source, unit) > (ability.range || 8)) continue;
-          if (!hasLineOfSight(source, unit, state.arena.pillars, .05)) continue;
+          if (!hasLineOfSight(source, unit,state.arena.pillars,.05,state.arena)) continue;
           landed = damage(source, unit, ability.baseValue, label, { school: 'fire' }).hit || landed;
           applyCrowdControl(unit, 'root', 4, 'root');
           addEffect(unit, 'slow', 6, { pct: .60, sourceId: source.id });
@@ -1172,14 +1248,15 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         return landed;
       }
       case 'dash': {
+        const from={x:source.x,z:source.z};
         const requested = source.actionDirection;
         const length = Math.hypot(requested?.x || source.input.x, requested?.z || source.input.z);
         const dx = length > 0 ? (requested?.x ?? source.input.x) / length : 1;
         const dz = length > 0 ? (requested?.z ?? source.input.z) / length : 0;
         source.x += dx * 15;
         source.z += dz * 15;
-        resolvePillarCollisions(source, state.arena.pillars, source.radius);
-        resolveArenaBounds(source, state.arena, source.radius);
+        resolvePillarCollisions(source, state.arena.pillars, source.radius,from);
+        resolveArenaBounds(source, state.arena, source.radius,from);
         addEffect(source, 'defensive', 2, { reduction: .20 });
         if(source.classId==='flame'&&talentRank(source,'counterheat')>0){const rank=talentRank(source,'counterheat'),stacks=Math.min(3,Number(getEffect(source,'instantBolt')?.stacks||0)+1);addEffect(source,'instantBolt',10,{stacks,pct:rank*.05});}
         if(source.classId==='flame'&&hasTalent(source,'flame_afterimage'))applyShield(source,source,source.maxHp*.06,3);
@@ -1230,8 +1307,8 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         });
         return true;
       case 'flameShield':
-        applyShield(source, source, ability.baseValue || 260, 8);
-        addEffect(source, 'fireShield', 8, { sourceId: source.id });
+        applyShield(source, source, ability.baseValue || 260, 6, 'Fire Shield');
+        addEffect(source, 'fireShield', 6, { sourceId: source.id });
         return true;
       case 'defensive':
         addEffect(source, 'defensive', 4, { reduction: source.classId === 'shadow' ? 0 : .35 });
@@ -1270,8 +1347,8 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
           value: garrote ? 46 : venom ? 28 : 14,
           label: garrote ? 'Garrote' : 'Viper Cut Poison',
           school: garrote ? 'physical' : 'shadow',
-          interval: vendetta ? .5 : 1,
-          tickRemaining: vendetta ? .5 : 1
+          interval: 1,
+          tickRemaining: vendetta ? 1/1.6 : 1
         });
         return true;
       }
@@ -1282,7 +1359,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
           if (source.classId === 'shadow') addEffect(source, 'eviscerateReady', 10);
           if(source.classId==='shadow'&&hasTalent(source,'shadow_controlled_chaos'))addEffect(source,'controlledChaos',4);
           if(ability.id==='shadow.ribbreaker'&&hasTalent(source,'shadow_shadowstep'))addEffect(target,'bleed',6,{sourceId:source.id,value:28.1,label:'Internal Bleeding',school:'physical',interval:1,tickRemaining:1});
-          if(source.classId==='shadow'&&getEffect(source,'smokeBombReady')){removeEffect(source,'smokeBombReady','consumed');addEffect(target,'smokeBomb',5+talentRank(source,'smoketactics')*.25,{sourceId:source.id});}
+          if(source.classId==='shadow'&&getEffect(source,'smokeBombReady')){removeEffect(source,'smokeBombReady','consumed');placeSmokeBomb(source,target,5+talentRank(source,'smoketactics')*.25);}
           if (ability.id === 'soul_shadowfury') addEffect(source, 'pandemicSurge', 8, { pct: .20 });
         }
         return hit;
@@ -1324,12 +1401,13 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         let landed = damage(source, target, ability.baseValue*power, label, { school: 'storm', overloadedFork:overloaded }).hit;
         let arcs=0;
         for (const unit of state.units.values()) {
-          if (!unit.alive || unit === target || unit.team === source.team || distance(target, unit) > 8 || !hasLineOfSight(target,unit,state.arena.pillars,.05)) continue;
+          if (!unit.alive || unit === target || unit.team === source.team || distance(target, unit) > 8 || !hasLineOfSight(target,unit,state.arena.pillars,.05,state.arena)) continue;
           if(arcs++>=2)break;
+          emit({type:'presentation',cue:'forkJump',sourceId:target.id,targetId:unit.id});
           landed = damage(source, unit, 64*power, label, { school: 'storm', overloadedFork:overloaded }).hit || landed;
         }
         source.resource=Math.min(source.maxResource,source.resource+(overloaded?10:6));
-        if(overloaded)for(const unit of state.units.values()){if(!unit.alive||unit.team===source.team||!hasLineOfSight(source,unit,state.arena.pillars,.05))continue;for(let bolt=1;bolt<=3;bolt++){emit({type:'presentation',cue:'volcanicLavaBurst',sourceId:source.id,targetId:unit.id,bolt});damage(source,unit,45,'Lava Burst',{school:'fire'});}addEffect(unit,'burn',3,{sourceId:source.id,value:8,label:'Lava Burst',interval:1,tickRemaining:1});}
+        if(overloaded)for(const unit of state.units.values()){if(!unit.alive||unit.team===source.team||!hasLineOfSight(source,unit,state.arena.pillars,.05,state.arena))continue;for(let bolt=1;bolt<=3;bolt++){emit({type:'presentation',cue:'volcanicLavaBurst',sourceId:source.id,targetId:unit.id,bolt});damage(source,unit,45,'Lava Burst',{school:'fire'});}addEffect(unit,'burn',3,{sourceId:source.id,value:8,label:'Lava Burst',interval:1,tickRemaining:1});}
         return landed;
       }
       case 'stun': {
@@ -1344,7 +1422,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       }
       case 'push': {
         const constrain=unit=>{resolvePillarCollisions(unit,state.arena.pillars,unit.radius);resolveArenaBounds(unit,state.arena,unit.radius);};
-        const enemies=[...state.units.values()].filter(unit=>unit.alive&&unit.team!==source.team&&distance(source,unit)<=9&&hasLineOfSight(source,unit,state.arena.pillars,.05));
+        const enemies=[...state.units.values()].filter(unit=>unit.alive&&unit.team!==source.team&&distance(source,unit)<=9&&hasLineOfSight(source,unit,state.arena.pillars,.05,state.arena));
         let landed=false;
         for(const enemy of enemies){
           if(getEffect(enemy,'bladestorm')||getEffect(enemy,'iceBlock')||getEffect(enemy,'cloakShadows'))continue;
@@ -1396,7 +1474,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         return hit;
       }
       case 'totemMastery':
-        addEffect(source, 'totemMastery', 20);
+        addEffect(source, 'totemMastery', 20, {x:source.x,z:source.z});
         return true;
       case 'stormkeeper':
         addEffect(source, 'stormkeeper', 10, { stacks: 3 });
@@ -1428,9 +1506,11 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
       case 'alterTime': {
         const saved = getEffect(source, 'alterTime');
         if (saved) {
+          const recapHpBefore=source.hp;
           source.x = saved.x;
           source.z = saved.z;
           source.hp = Math.max(1, Math.min(source.maxHp, saved.hp));
+          if(source.hp>recapHpBefore)emit({type:'healthRestore',unitId:source.id,ability:'Alter Time',amount:source.hp-recapHpBefore,hpAfter:source.hp});
           resolvePillarCollisions(source, state.arena.pillars, source.radius);
           resolveArenaBounds(source, state.arena, source.radius);
           source.cooldowns.set(ability.id, 60);
@@ -1536,7 +1616,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         return true;
       case 'discFear':
         for (const unit of state.units.values()) {
-          if (unit.alive && unit.team !== source.team && distance(source, unit) <= 8 && hasLineOfSight(source, unit, state.arena.pillars, .05)) {
+          if (unit.alive && unit.team !== source.team && distance(source, unit) <= 8 && hasLineOfSight(source, unit,state.arena.pillars,.05,state.arena)) {
             applyCrowdControl(unit, 'fear', ability.baseValue || 4, 'fear');
           }
         }
@@ -1563,9 +1643,9 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
 
   function channelTick(source, cast) {
     if(cast.kind==='hurricane'){
-      const target=state.units.get(cast.targetId);if(!target?.alive||distance(source,target)>8||!hasLineOfSight(source,target,state.arena.pillars,.05)){source.cast=null;return;}if(cast.ticks>=4)return;
+      const target=state.units.get(cast.targetId);if(!target?.alive||distance(source,target)>8||!hasLineOfSight(source,target,state.arena.pillars,.05,state.arena)){source.cast=null;return;}if(cast.ticks>=4)return;
       cast.ticks++;const hit=damage(source,target,cast.baseValue,'Hurricane Strikes',{school:'wind',melee:true}).hit;if(hit&&hasTalent(source,'wind_chi_wave')){damage(source,target,11,'Rushing Jade Wind',{school:'wind'});addEffect(source,'rushingJade',.8);}
-      for(const enemy of state.units.values())if(enemy!==target&&enemy.alive&&enemy.team!==source.team&&distance(enemy,target)<=4&&hasLineOfSight(source,enemy,state.arena.pillars,.05))damage(source,enemy,cast.baseValue*.4,'Hurricane Cleave',{school:'wind'});
+      for(const enemy of state.units.values())if(enemy!==target&&enemy.alive&&enemy.team!==source.team&&distance(enemy,target)<=4&&hasLineOfSight(source,enemy,state.arena.pillars,.05,state.arena))damage(source,enemy,cast.baseValue*.4,'Hurricane Cleave',{school:'wind'});
       emit({type:'presentation',cue:'hurricaneStrike',sourceId:source.id,targetId:target.id,strike:cast.ticks});if(cast.ticks===4)addChi(source,2);return;
     }
     if (cast.kind === 'soulDrain') {
@@ -1601,7 +1681,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
     cast.ticks += 1;
     for (const target of state.units.values()) {
       if (!target.alive || target.team === source.team || distance(source, target) > cast.radius) continue;
-      if (!hasLineOfSight(source, target, state.arena.pillars, .05)) continue;
+      if (!hasLineOfSight(source, target,state.arena.pillars,.05,state.arena)) continue;
       const label = cast.kind === 'bladestorm' ? 'Bladestorm Tick' : 'Fists of Fury';
       if (damage(source, target, cast.baseValue, label, { school: cast.kind === 'bladestorm' ? 'physical' : 'wind' }).hit) {
         addEffect(target, 'slow', cast.kind === 'bladestorm' ? .75 : .72, { pct: .60, sourceId: source.id });
@@ -1611,6 +1691,13 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
   }
 
   function tickEffects(unit) {
+    if(!unit.summonKind&&unit.alive){
+      for(const [kind,ward]of [['groundingTotem','groundingWard'],['tremorTotem','tremorWard']]){
+        const totem=spiritWard(unit,kind);
+        if(totem){const remaining=getEffect(totem,'totemLifetime')?.remaining??stormSpirits.specs[kind].duration,current=getEffect(unit,ward);if(current)current.remaining=remaining;else addEffect(unit,ward,remaining);if(kind==='tremorTotem'){removeEffect(unit,'fear','tremor');removeEffect(unit,'poly','tremor');}}
+        else if(getEffect(unit,ward))removeEffect(unit,ward,'out_of_range');
+      }
+    }
     for (const [effectKey, effect] of unit.effects) {
       const type = effect.type || effectKey;
       const nextRemaining = effect.remaining - fixedDt;
@@ -1630,6 +1717,14 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
         effect.tickRemaining -= fixedDt;
         while (effect.tickRemaining <= 1e-9) {
           const source = state.units.get(effect.sourceId);
+          if (type === 'slicingWinds') {
+            const target=state.units.get(effect.targetId);
+            if(unit.alive&&target?.alive&&distance(unit,target)<=7&&hasLineOfSight(unit,target,state.arena.pillars,.05,state.arena)){
+              damage(unit,target,effect.value,'Slicing Winds',{school:'physical',melee:true});
+            }
+            effect.ticks--;
+            if(effect.ticks<=0){effect.remaining=0;break;}
+          }
           if(source?.alive&&unit.alive&&type==='discPain'){if(damage(source,unit,effect.value,'Shadow Word: Pain',{school:'shadow',periodic:true}).hit)healAtonements(source,effect.atonementHeal||28,'Pain Atonement');}
           if (source?.alive && unit.alive && ['bleed', 'poison'].includes(type)) {
             const amp = type === 'poison' && getEffect(unit, 'shivPoisonAmp')?.sourceId === source.id ? 1.30 : 1;
@@ -1665,8 +1760,9 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
             const amount = Math.min(unit.maxHp-unit.hp,Math.max(0, Math.round(unit.maxHp * ((effect.pct || .025)+bonus))));
             unit.hp = Math.min(unit.maxHp, unit.hp + amount);
             unit.stats.healing += amount;
+            if(amount>0)emit({type:'healing',sourceId:unit.id,targetId:unit.id,ability:type==='crimsonVial'?'Crimson Vial':'Sharpen Blade',amount,hpAfter:unit.hp,periodic:true});
           }
-          if (type === 'totemLifetime' && unit.alive) {
+          if (type === 'totemLifetime' && unit.alive && unit.summonKind === 'healingStreamTotem') {
             emit({ type: 'presentation', cue: 'healingStreamPulse', sourceId: unit.id, duration: .5 });
             if (source?.alive) for (const ally of state.units.values()) {
               if (!ally.alive || ally.team !== unit.team || ally.summonKind || distance(unit, ally) > 18) continue;
@@ -1680,7 +1776,8 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
               applyShield(unit, ally, effect.shield, 1.35);
             }
           }
-          effect.tickRemaining += type==='hot'&&source?.classId==='sage'&&getEffect(source,'ghanir')?.remaining>0 ? .5 : effect.interval || 1;
+          const vendettaFast=source?.classId==='shadow'&&['poison','bleed'].includes(type)&&getEffect(unit,'vendetta')?.sourceId===source.id;
+          effect.tickRemaining += vendettaFast ? (effect.interval||1)/1.6 : type==='hot'&&source?.classId==='sage'&&getEffect(source,'ghanir')?.remaining>0 ? .5 : effect.interval || 1;
           if (effect.remaining <= 0) break;
         }
       }
@@ -1711,7 +1808,7 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
           emit({ type: 'presentation', cue: 'infernalSlam', sourceId: unit.id, duration: .62 });
           if (owner?.alive) for (const enemy of state.units.values()) {
             if (!enemy.alive || enemy.team === unit.team || enemy.summonKind || distance(unit, enemy) > 8) continue;
-            if (!hasLineOfSight(unit, enemy, state.arena.pillars, .05)) continue;
+            if (!hasLineOfSight(unit, enemy,state.arena.pillars,.05,state.arena)) continue;
             damage(owner, enemy, 50, 'Infernal Immolation', { school: 'shadow' });
             addEffect(enemy, 'infernalExposure', 10, { sourceId: owner.id });
           }
@@ -1787,6 +1884,10 @@ return (1 - Math.min(.95, slow?.pct || 0)) * (speed?.speed || 1) * (pounce?.spee
   }
 
   return {
+    smokeZoneFor,
+    placeSmokeBomb,
+    tickSmokeBombs,
+    smokeBombSnapshot,
     advanceCharge,
     tickProjectiles,
     addEffect,

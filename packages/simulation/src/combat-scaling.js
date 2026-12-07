@@ -1,11 +1,12 @@
 import {combatTuning} from '../../content/generated/combat-tuning.generated.js';
+import {classDesign} from '../../content/src/combat-tuning.js';
 
 /* Baseline combat scaling, mirrored from the offline runtime and cross-checked
    against those actual functions in numeric-parity.test.mjs. Talent percentages
    belong to one additive pool; gear and temporary buffs multiply that pool.
    New specialization modules remain separate and must not be applied here. */
 export function createCombatScaling({state,getEffect,talentRank}) {
- const get=(unit,type)=>unit?getEffect(unit,type):null;
+ const get=(unit,type)=>{const effect=unit?getEffect(unit,type):null;return type==='totemMastery'&&!classDesign.stormRotation.inTotemField(unit,effect)?null:effect;};
  const rank=(unit,id)=>talentRank(unit,id);
  const effects=unit=>unit?.effects?.values?.()||[];
  const owned=(effect,unit)=>!!effect&&effect.sourceId===unit?.id;
@@ -69,7 +70,7 @@ export function createCombatScaling({state,getEffect,talentRank}) {
  }
  function damageMultiplier(unit,target,label=''){
   const cls=unit.classId;
-  let m=(cls==='soul'?.67068:cls==='disc'?1.30:cls==='storm'?.805:1)*talentDamage(unit,target,label)*gearMultiplier(unit,'Power');
+  let m=(cls==='soul'?.67068:cls==='disc'?1.144:cls==='storm'?.805:1)*talentDamage(unit,target,label)*gearMultiplier(unit,'Power');
   if(cls==='shadow'&&label!=='Night Slash')m*=1.10;
   if(get(unit,'darkArchangel'))m*=1.30;
   if(get(unit,'avatar'))m*=1.18;

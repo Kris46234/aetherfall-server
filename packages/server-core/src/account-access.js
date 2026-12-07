@@ -5,11 +5,13 @@ export class AccountAccess {
     const url=new URL(endpoint);
     if(url.protocol!=='https:'&&!(['localhost','127.0.0.1','[::1]'].includes(url.hostname)&&url.protocol==='http:'))throw new Error('Unsafe account verification endpoint');
     this.endpoint=url.href;this.fetcher=fetcher;this.now=now;this.sessions=new WeakMap();
+    // A browser cannot extend this lease or suppress server-initiated checks.
+    this.checkIntervalMs=15000;
   }
-  current(socket){const s=this.sessions.get(socket);return s&&s.allowed&&s.expiresAt>this.now()?s:null;}
+  current(socket){const s=this.sessions.get(socket);return s&&!s.pending&&s.allowed&&s.expiresAt>this.now()&&this.now()-s.checkedAt<this.checkIntervalMs?s:null;}
   forget(socket){this.sessions.delete(socket);}
   async verify(socket,ticket,{refresh=false}={}) {
-    if(!/^[a-zA-Z0-9_-]{40,256}$/.test(String(ticket||'')))return {allowed:false,code:'ACCOUNT_AUTH_REQUIRED'};
+    if(typeof ticket!=='string'||!/^[a-zA-Z0-9_-]{40,256}$/.test(ticket)){this.forget(socket);return {allowed:false,code:'ACCOUNT_AUTH_REQUIRED'};}
     const previous=this.sessions.get(socket);
     if(previous?.pending){
       // A scheduled recheck and the browser's renewal can arrive together.
@@ -27,6 +29,15 @@ export class AccountAccess {
     pending.promise=this.performVerification(socket,ticket,pending,previous,refresh);
     return pending.promise;
   }
+  async authorize(socket,{fresh=false}={}){
+    const session=this.sessions.get(socket);
+    if(!session)return {allowed:false,code:'ACCOUNT_AUTH_REQUIRED'};
+    // Inputs arriving during a moderation check await its verdict; they never
+    // run against a copied "allowed" flag from the preceding lease.
+    if(session.pending)return session.promise;
+    if(!fresh&&this.current(socket))return session;
+    return this.recheck(socket);
+  }
   async performVerification(socket,ticket,pending,previous,refresh) {
     try {
       const response=await this.fetcher(this.endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'verifyTicket',ticket}),signal:AbortSignal.timeout(6000),redirect:'error'});
@@ -42,6 +53,6 @@ export class AccountAccess {
       return {allowed:false,code:'ACCOUNT_SERVICE_UNAVAILABLE'};
     }
   }
-  needsCheck(socket){const s=this.sessions.get(socket);return !!s&&!s.pending&&this.now()-s.checkedAt>=30000;}
+  needsCheck(socket){const s=this.sessions.get(socket);return !!s&&!s.pending&&(s.expiresAt<=this.now()||this.now()-s.checkedAt>=this.checkIntervalMs);}
   async recheck(socket){const s=this.sessions.get(socket);if(!s)return {allowed:false,code:'ACCOUNT_AUTH_REQUIRED'};return this.verify(socket,s.ticket,{refresh:true});}
 }

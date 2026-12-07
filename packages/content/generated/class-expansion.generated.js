@@ -41,6 +41,7 @@
    node('storm_earths_answer','Earth’s Answer','💧','right',['grounded'],'Four damaging Arc Sparks or Forked Currents prepare Healing Surge with 40% reduced mana cost and 20% increased healing for 8 sec. Only one hit counts each second. Progress lasts 20 sec; the empowerment cannot stack.')
   ],
   sage:[
+   node('sage_summers_pact','Summer’s Pact','☀️','right',['barkskin'],'When Renewal Tide or Swiftmend restores health, the healed ally deals 6% more damage for 6 sec. Can occur once every 12 sec across all allies. Does not stack, and copied healing cannot trigger it.'),
    node('sage_grove_cadence','Grove Cadence','🌿','left',['wildgrowth'],'Three effective periodic heals from your HoTs or Spirit Blossom prepare your next Verdant Mend: 20% shorter cast time and 25% increased healing for 8 sec. Only one heal counts each second. Can occur once every 10 sec.'),
    node('sage_canopy_cycle','Canopy Cycle','🌳','left',['sage_grove_cadence'],'Effective Verdant Mend healing on an ally carrying two different healing-over-time effects from you reduces Spirit Blossom or Dream Breath cooldown by 2 sec. Can occur once every 4 sec.'),
    node('sage_lucid_reservoir','Lucid Reservoir','🦋','right',['barkskin'],'A direct heal that overheals by at least 1% of the target’s maximum health stores one Lucid charge, once each second. Up to three charges increase your next Renewal Tide or Swiftmend by 10% each. Charges last 12 sec.'),
@@ -78,20 +79,26 @@
   blood:{color:0xdb5971,accent:0xffbe8a,shape:'embers',sound:'proc'}
  };
  const buffDefs={
+  expMagmaConductor:['Magma Conductor','🌋','tempest',['Arc Spark','Forked Current']],
+  expSummersPact:['Summer’s Pact','☀️','grove',[]],
   expAshenLance:['Ashen Lance','🔥','ash',['Ember Lance']],expFallingStar:['Falling Star','☄️','ash',['Cinder Bolt']],expFlashfire:['Flashfire','✨','chrono',['Ember Lance']],expBorrowedFlame:['Borrowed Flame','⏳','chrono',['Cinder Bolt']],
   expNightfall:['Nightfall','🌑','affliction',['Unstable Affliction']],expMalice:['Malice','🧫','affliction',['Pandemic Bloom']],expCinderwake:['Cinderwake','💚','chaos',['Chaos Bolt']],expSiphonedFlame:['Siphoned Flame','🔥','chaos',['Immolate']],
   expDevotion:['Luminous Devotion','✦','penance',['Power Shield']],expPenitentShelter:['Penitent Shelter','🪽','penance',['Penance']],expRevelation:['Painful Revelation','🕯️','twilight',['Smite','Mind Spike']],expReparation:['Twilight Reparation','🌓','twilight',['Shadow Mend']],
   expRadiantPurpose:['Radiant Purpose','🌠','penance',['Smite','Mind Spike','Penance','Solace','Shadow Word: Pain']],expUmbralReprieve:['Umbral Reprieve','🌒','twilight',['Shadow Mend']],
   expCloudstepRise:['Cloudstep Ascendance','🌅','combo',['Zephyr Palm','Rising Sun Kick']],
   expThreefold:['Threefold Path','☯️','combo',['Zephyr Palm','Rising Sun Kick']],expWillowCounter:['Willow Counter','🥊','jade',['Fists of Fury','Hurricane Strikes']],
-  expClosedCircuit:['Closed Circuit','⚡','tempest',['Forked Current']],expStoneToSky:['Stone to Sky','🪨','earth',['Arc Spark']],expEarthAnswer:['Earth’s Answer','💧','earth',['Healing Surge']],expStormRebound:['Storm Rebound','⛈️','tempest',['Arc Spark']],
+  expClosedCircuit:['Closed Circuit','⚡','tempest',['Forked Current']],expStoneToSky:['Stone to Sky','🪨','earth',['Arc Spark']],expEarthAnswer:['Earth’s Answer','💧','earth',['Healing Surge']],expStormRebound:['Storm Rebound','⛈️','tempest',['Arc Spark','Forked Current']],
   expGroveCadence:['Grove Cadence','🌿','grove',['Verdant Mend']],expLucid:['Lucid Reservoir','🦋','dream',['Renewal Tide','Swiftmend']],expFaeBloom:['Fae Bloom','🌺','dream',['Blooming Echo','Dream Echo']],
   expBeaconMercy:['Beacon’s Mercy','🕯️','beacon',['Holy Shock']],expRadiantRiposte:['Radiant Riposte','⚔️','avenger',['Holy Light']],expCrusaderReprieve:['Crusader’s Reprieve','🔔','avenger',['Righteous Strike']],
   expSuddenExecution:['Sudden Execution','💀','steel',['Mortal Swing']],expWeightSteel:['Weight of Steel','⚔️','steel',['Mortal Swing']],expBloodReservoir:['Blood Reservoir','🩸','blood',['Rend','Gushing Wound']]
  };
  const effectMeta=Object.fromEntries(Object.entries(buffDefs).map(([key,[label,icon]])=>[key,{label,icon,buff:true}]));
+ effectMeta.expThreefold.description='Your next Zephyr Palm or Rising Sun Kick costs no Energy and deals 20% more damage. This is an additional multiplier, never a replacement for Rising Sun Kick.';
+ effectMeta.expMagmaConductor.description='Your next normal Arc Spark or Forked Current deals 20% more damage. Tempest Bolts and Stormkeeper preserve this effect.';
+ effectMeta.expSummersPact.description='Damage dealt increased by 6%. Granted by a Lifesage’s effective Renewal Tide or Swiftmend; does not stack.';
  effectMeta.expCloudstepRise.description='Your next Rising Sun Kick deals 12% more damage and costs half as much Energy. Cloudstep Kick prepared this follow-up by completing an alternating attack sequence.';
- const actionHighlights=Object.fromEntries(Object.entries(buffDefs).map(([key,[,,profile,abilities]])=>[key,{abilities,profile}]));
+ effectMeta.expStormRebound.description='Your next normal Arc Spark is instant and costs no mana, or your next Forked Current deals 15% more damage. Choose one within 8 sec. Tempest Bolts and Stormkeeper preserve this preparation.';
+ const actionHighlights=Object.fromEntries(Object.entries(buffDefs).filter(([,def])=>def[3].length).map(([key,[,,profile,abilities]])=>[key,{abilities,profile}]));
  const cls=c=>c?.cls||c?.classId;
  const unitId=u=>u?.id??u?.netId;
  const canonicalLabel=value=>String(value||'').replace(/ Tick$/,'');
@@ -128,7 +135,7 @@
   if(name==='Rising Sun Kick'&&ready(api,c,'tigerdash','expCloudstepRise'))cost*=.5;
   if(['Zephyr Palm','Rising Sun Kick'].includes(name))discount('wind_threefold_path','expThreefold',0);
   if(['Arc Spark','Tempest Bolt'].includes(name)){discount('storm_stone_to_sky','expStoneToSky',0);quicken('storm_stone_to_sky','expStoneToSky',.6);}
-  if(cls(c)==='storm'&&name==='Arc Spark'&&!live(api,c,'tempestBolts')&&!live(api,c,'stormkeeper')&&live(api,c,'expStormRebound'))a=castScale(a,.6);
+  if(cls(c)==='storm'&&name==='Arc Spark'&&!live(api,c,'tempestBolts')&&!live(api,c,'stormkeeper')&&live(api,c,'expStormRebound')){a=castScale(a,0);cost=0;a.stormRebound=true;}
   if(name==='Healing Surge')discount('storm_earths_answer','expEarthAnswer',.6);
   if(name==='Verdant Mend')quicken('sage_grove_cadence','expGroveCadence',.8);
   if(['Blooming Echo','Dream Echo'].includes(name))discount('sage_fae_bloom','expFaeBloom',0);
@@ -141,6 +148,10 @@
  function damageMultiplier(api,c,t,label,options={}){
   label=canonicalLabel(label);
   let value=1;const bonus=(id,key,n)=>{if(ready(api,c,id,key))value*=n;};
+  if(live(api,c,'expSummersPact'))value*=1.06;
+  if(cls(c)==='soul'&&options.periodic&&periodicAffliction(label))value*=.85;
+  if(cls(c)==='shadow'&&options.periodic&&/Poison|Garrote|Internal Bleeding|Rend|Bleed/i.test(label))value*=.92;
+  if(cls(c)==='storm'&&live(api,c,'expMagmaConductor')&&!options.stormkeeperSpark&&['Arc Spark','Forked Current'].includes(label))value*=1.20;
   if(label==='Ember Lance'||label==='Meteor Lance'){bonus('flame_ashen_reservoir','expAshenLance',1.18);bonus('flame_flashfire','expFlashfire',1.12);}
   if(label==='Pandemic Bloom'&&has(api,c,'soul_malignant_bloom'))value*=1+.08*Math.min(3,Number(live(api,c,'expMalice')?.stacks||0));
   if(label==='Immolate'&&!options.periodic)bonus('soul_siphoned_flame','expSiphonedFlame',1.25);
@@ -148,7 +159,10 @@
   if(['Zephyr Palm','Rising Sun Kick'].includes(label))bonus('wind_threefold_path','expThreefold',1.20);
   if(label==='Rising Sun Kick'&&ready(api,c,'tigerdash','expCloudstepRise'))value*=1.12;
   if(label==='Fists of Fury'||label==='Hurricane Strikes')bonus('wind_willow_counter','expWillowCounter',1.12);
-  if(label==='Forked Current')bonus('storm_closed_circuit','expClosedCircuit',1.20);
+  if(label==='Forked Current'){
+   bonus('storm_closed_circuit','expClosedCircuit',1.20);
+   if(cls(c)==='storm'&&live(api,c,'expStormRebound'))value*=1.15;
+  }
   if(['Arc Spark','Tempest Bolt','Stormkeeper Arc Spark'].includes(label))bonus('storm_stone_to_sky','expStoneToSky',1.15);
   if(label==='Righteous Strike')bonus('pala_crusader_reprieve','expCrusaderReprieve',1.30);
   if(label==='Mortal Swing'){bonus('war_sudden_execution','expSuddenExecution',1.20);if(owns(api,c,t,e=>e.type==='bleed'&&effectName(e)==='Rend'))bonus('war_weight_of_steel','expWeightSteel',1.12);}
@@ -172,6 +186,8 @@
  function onHit(api,c,t,event){
   if(!(Number(event.amount)>0))return;
   const label=canonicalLabel(event.label),periodic=!!event.periodic,id=cls(c);
+  if(id==='storm'&&!periodic&&label==='Volcanic Eruption')grant(api,c,'expMagmaConductor',8);
+  if(id==='storm'&&!periodic&&!event.stormkeeperSpark&&['Arc Spark','Forked Current'].includes(label))spend(api,c,'expMagmaConductor');
   if(id==='flame'){
    if(periodic&&/Burn|Living Bomb|Flame Shock|Ember Trail/i.test(label))maybeProcCounter(api,c,'flame_ashen_reservoir','expAsh',4,20,'expAshenLance',8);
    if(['Meteor','Meteorfall'].includes(label)&&has(api,c,'flame_falling_star')&&owns(api,c,t,e=>e.type==='burn'||e.type==='livingBomb')&&lock(api,c,'expFallingStarLock',12))grant(api,c,'expFallingStar',8);
@@ -280,6 +296,7 @@
   }
   if(id==='storm'&&label==='Healing Surge')spend(api,c,'expEarthAnswer');
   if(id==='sage'){
+   if(amount>0&&!periodic&&['Renewal Tide','Swiftmend'].includes(label)&&has(api,c,'sage_summers_pact')&&lock(api,c,'expSummerLock',12)){set(api,t,'expSummersPact',6);api.proc(c,'grove','Summer’s Pact',t);}
    if(amount>0&&hotLabel(label)&&periodic&&has(api,c,'sage_grove_cadence')&&!live(api,c,'expGroveLock')&&!live(api,c,'expGroveCadence')&&counter(api,c,'expGroveCount',3,20,1)>=3){spend(api,c,'expGroveCount');set(api,c,'expGroveLock',10);grant(api,c,'expGroveCadence',8);}
    if(label==='Verdant Mend'){
     spend(api,c,'expGroveCadence');
@@ -320,6 +337,8 @@
   if(id==='wind'&&name==='Willow Guard'&&has(api,c,'wind_willow_counter'))grant(api,c,'expWillowCounter',6);
   if(id==='storm'&&name==='Healing Surge'&&has(api,c,'storm_stone_to_sky')&&lock(api,c,'expStoneSkyLock',8))grant(api,c,'expStoneToSky',8);
   if(id==='storm'&&name==='Arc Spark'&&!a.stormkeeperSpark&&!a.tempestProc&&!live(api,c,'stormkeeper'))spend(api,c,'expStormRebound');
+  if(id==='storm'&&name==='Forked Current')spend(api,c,'expStormRebound');
+  if(id==='storm'&&name==='Totem Mastery')grant(api,c,'expStormRebound',8);
   if(id==='sage'&&name==='Fae Retreat'&&has(api,c,'sage_fae_bloom')&&lock(api,c,'expFaeBloomLock',8))grant(api,c,'expFaeBloom',6);
   if(id==='pala'&&name==='Holy Light')spend(api,c,'expRadiantRiposte');
   if(id==='warrior'&&name==='Charge'&&has(api,c,'war_weight_of_steel'))grant(api,c,'expWeightSteel',6);

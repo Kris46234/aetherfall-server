@@ -50,8 +50,6 @@ export function tuneAbility(ability){
  let cost=match.cost||0;
  if(ability.source==='talent'&&cost&&!['sage','pala','disc'].includes(ability.classId))cost=ability.classId==='storm'?Math.round(Math.max(1,Math.ceil(cost*.30))*1.10*10)/10:Math.max(1,Math.ceil(cost*.30));
  // Prefer the live class export over legacy inventory for revised base spells.
- const current=['fistsChannel','push','summonInfernal','thorns','flameShield'].includes(ability.type)?{baseValue:match.value,tip:match.tip}:{};
-  if(ability.type==='flameShield'||ability.id==='pala_judgement')current.cooldown=match.cd??ability.cooldown;
-  if(['pala_judgement','flame_dragon_breath','pala_word_of_glory','soul_pandemic_bloom','flame_meteor_spear','flame.ember_lance','sage.verdant_mend','pala.holy_light'].includes(ability.id))current.tip=match.tip;
+ const current=['fistsChannel','push','summonInfernal'].includes(ability.type)?{baseValue:match.value,tip:match.tip}:{};
  return {...ability,...current,cost,range:match.range};
 }

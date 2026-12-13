@@ -53,7 +53,7 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
   if(cls==='wind'&&a.name==='Zephyr Palm')a.tip='Strike for 50 damage. Your opening Palm and each Palm after a different attack grant one Flow. At three Flow, your next Palm becomes Rising Sun Kick, dealing 271 damage for 12 Energy. Landing the kick grants Tailwind for 4 sec. Your next Zephyr Palm costs half Energy. Repeating Palm grants no extra Flow. With Chi Explosion, each Palm also generates one Chi.';
   if(cls==='wind'&&a.name==='Cloudstep Kick')a={...a,value:205,cost:18,tip:'Kick an enemy for 205 damage. Every 20 sec, become Cloudstep Dash: rush up to 17m and deal 20% more damage. With Combo Master, following a different primary attack prepares a Rising Sun Kick with 12% more damage at half Energy cost for 8 sec, once every 8 sec. Repeating Cloudstep does not trigger this reward.'};
   if(cls==='warrior'&&a.name==='Mortal Swing')a.tip='Strike for 104 Physical damage. Interrupting with Pummel makes your next swing free and 30% stronger. Warbreaker adds 30% and triggers three Slicing Winds. With Battle Trance, swinging into your Rend has a 25% chance to reset Rend and prepare Gushing Wound for 8 sec. This can occur once every 10 sec.';
-  if(cls==='storm'&&a.type==='volcanicEruption')a={...a,school:'fire',cast:0,cd:12,value:340,offGlobal:true,tip:'Consume one charge to launch 340 Fire damage, followed by two 40-damage embers. Landing the eruption prepares Magma Conductor: your next normal Arc Spark or Forked Current within 8 sec deals 20% more damage. Molten Feedback or Skybreaker Pulse prepares one charge. A successful Skybreaker stun also resets the 12 sec cooldown. Usable during a cast and off the global cooldown.'};
+  if(cls==='storm'&&a.type==='volcanicEruption')a={...a,school:'fire',cast:0,cd:12,value:340,offGlobal:true,tip:'Consume one charge to launch 340 Fire damage, followed by two 40-damage embers. Landing the eruption prepares Magma Conductor: your next normal Arc Spark or Forked Current within 8 sec deals 20% more damage. Skybreaker Pulse or Molten Feedback prepares the charge. Off the global cooldown and usable while casting. 12 sec cooldown.'};
   if(cls==='storm'&&a.name==='Arc Spark')a.tip='Deal 124 Storm damage, restore 4 mana and generate 25 Maelstrom. At 100 Maelstrom, gain two instant Tempest Bolts and an empowered Forked Current. Each landed Tempest Bolt reduces Forked Current cooldown by 1 sec. Landing both grants Storm Rebound for 8 sec: choose a free, instant normal Arc Spark or 15% increased damage on your next Forked Current. You can store 2 Rebound charges. Stormkeeper bolts create Lightning Rod instead of Maelstrom.';
   if(cls==='storm'&&a.name==='Forked Current')a={...a,offGlobal:true,canUseWhileCasting:true,tip:'Deal 132 Storm damage and arc to up to two enemies within 8m. Generate 35 Maelstrom once per cast. Storm Surge empowers one cast by 35% and launches three Lava Bursts at visible enemies. Restore 6 mana, or 10 when empowered. Each landed Tempest Bolt reduces its cooldown by 1 sec. Storm Rebound can be spent here for 15% more damage, instead of a free, instant Arc Spark. Off the global cooldown and usable while casting; 4 sec cooldown.'};
   if(cls==='storm'&&a.name==='Healing Surge'&&talents?.storm_resurgence)a.tip='Cast while moving for 0.75 sec to heal yourself or an ally for 340. With Earthwarden, grant Earthen Aegis and regain 3 mana. Its 12 sec cooldown starts when the cast finishes.';
@@ -193,13 +193,6 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
  // One rotation state machine for both engines. Only successful primary hits
  // enter here; a short Fork gate prevents cleave from granting extra resources.
  const stormRotation={
-  damageScale:.805*.90*.95,
-  // An ordinary hit can prepare a free slot. Only a successful stun can
-  // clear an active cooldown. Resolve once for the whole pulse, never per foe.
-  pulseReward(stunned,cooldown,charged){
-   if(cooldown>0)return stunned?'reset':null;
-   return charged?null:'ready';
-  },
   inTotemField(unit,effect){return !!effect&&Number.isFinite(effect.x)&&Number.isFinite(effect.z)&&Math.hypot(unit.x-effect.x,unit.z-effect.z)<=18;},
   displace(unit,dx,dz,distance,constrain){
    // Check the travelled path, not only the landing point: a knockback must
@@ -247,14 +240,6 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
   }
   return false;
  }
- // Fire Shield may overlap another ward. Only its own remaining absorption
- // can retaliate, and damage from a retaliation cannot trigger another one.
- function fireReprisal(ward,absorbed,label,secondary){
-  const used=Math.min(ward.value,absorbed);
-  ward.value-=used;
-  if(!used||secondary||/Fire Shield|Thorns|Karma|Reflected/.test(label))return 0;
-  return Math.round(used*.20);
- }
  // Outgoing pressure by bracket. Redirects use the original source.
  function bracketScale(mode,cls){
   return mode==='3v3'&&cls&&cls!=='disc'&&cls!=='pala'&&cls!=='sage' ? .90 : 1;
@@ -278,5 +263,5 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
   const offGcd=!!a.offGlobal||interruptAbility||shadowOffGcd||tempestProc||stormkeeperProc||meteorProc||novaOffGcd||flameTalentOffGcd||skybreakerOffGcd||stormTalentOffGcd||cycloneOffGcd||paladinOffGcd||disciplineOffGcd||sageOffGcd||soulOffGcd||iceBlockOffGcd||hexStep||(caster.cls==='wind'&&a.type==='tigereyeBrew')||(caster.cls==='warrior'&&(a.type==='pummel'||a.type==='reflect'||a.type==='warriorGuard'||a.type==='avatar'));
   return {offGcd,castWhileCasting,interruptAbility};
  }
- root.AETHER_CLASS_DESIGN={fireReprisal,actionTiming,bracketScale,smokeBlocks,nodes,replacements,replace,recordWindAttack,shadowTalents,lifesage,stormRotation};
+ root.AETHER_CLASS_DESIGN={actionTiming,bracketScale,smokeBlocks,nodes,replacements,replace,recordWindAttack,shadowTalents,lifesage,stormRotation};
 })(globalThis);

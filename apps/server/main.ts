@@ -206,7 +206,7 @@ async function join(socket: WebSocket, message: Record<string, unknown>) {
   });
   broadcastLobby(live);
   if (result.reconnected && live.room.simulation) {
-    const snapshot = live.room.snapshotFor(clientId,true);
+    const snapshot = live.room.snapshotFor(clientId);
     if (snapshot) json(socket, { type: 'snapshot', ...snapshot });
   }
 }
@@ -323,7 +323,7 @@ async function handle(socket: WebSocket, message: Record<string, unknown>) {
     return;
   }
   if (message.type === 'resync') {
-    const snapshot = live.room.snapshotFor(state.clientId,true);
+    const snapshot = live.room.snapshotFor(state.clientId);
     if (snapshot) json(socket, { type: 'snapshot', ...snapshot });
     return;
   }
@@ -386,12 +386,11 @@ setInterval(() => {
       const events = live.room.simulation?.drainEvents() || [];
       if (events.length) broadcast(live, { type: 'events', events });
       live.snapshotAccumulator += TICK_SECONDS;
-      const finalFrame = String(live.room.phase) === 'ended';
-      if (finalFrame || live.snapshotAccumulator + 1e-9 >= 1 / SNAPSHOT_RATE) {
-        live.snapshotAccumulator = finalFrame ? 0 : live.snapshotAccumulator - 1 / SNAPSHOT_RATE;
+      if (live.snapshotAccumulator + 1e-9 >= 1 / SNAPSHOT_RATE) {
+        live.snapshotAccumulator -= 1 / SNAPSHOT_RATE;
         for (const [clientId, socket] of live.sockets) {
           const snapshot = live.room.snapshotFor(clientId);
-          if (snapshot) json(socket, { type: 'snapshot', ...snapshot }, !finalFrame);
+          if (snapshot) json(socket, { type: 'snapshot', ...snapshot }, true);
         }
       }
       if (live.lastPhase !== 'ended' && live.room.phase === 'ended') {
@@ -420,8 +419,8 @@ Deno.serve((request: Request) => {
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
     return Response.json({
       service: 'Aetherfall authoritative co-op',
-      release: '2.68.15',
-      contentVersion: '2.68.15',
+      release: '2.68.10',
+      contentVersion: '2.68.10',
       protocol: PROTOCOL_VERSION,
       tickRate: TICK_RATE,
       snapshotRate: SNAPSHOT_RATE,

@@ -329,15 +329,8 @@ export class CoopRoom {
     return this.arena.preparation&&this.phase==='countdown'?{readyPlayerIds:[...this.preparationReadyPlayers]}:null;
   }
 
-  worldSnapshot(withReport=false){
+  worldSnapshot(){
     const world=this.simulation.snapshot();
-    if(withReport||this.phase==='ended'){
-      world.reportSequence=this.simulation.state.eventSequence;
-      for(const unit of world.units){
-        const totals=this.simulation.state.units.get(unit.id)?.reportTargets;
-        if(totals)unit.recipients=Array.from(totals,([id,[damage,healing]])=>[id,damage,healing]);
-      }
-    }
     // Talents are public match state, not client claims: opponents and build
     // changes must present the exact abilities the authoritative unit owns.
     for (const unit of world.units) {
@@ -415,7 +408,7 @@ export class CoopRoom {
     return ticks;
   }
 
-  snapshotFor(clientId,withReport=false) {
+  snapshotFor(clientId) {
     const player = [...this.players.values()].find(entry => entry.clientId === clientId);
     if (!player || !this.simulation) return null;
     return {
@@ -425,7 +418,7 @@ export class CoopRoom {
       countdownRemaining: this.countdownRemaining,
       preparation: this.preparationState(),
       controlledUnitId: player.unitId,
-      world: this.worldSnapshot(withReport)
+      world: this.worldSnapshot()
     };
   }
 

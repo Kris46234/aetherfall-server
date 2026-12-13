@@ -139,6 +139,19 @@ export function createSimulation({
       }
       event.recapReadiness=event.recapReadiness.slice(0,12);
     }
+    // Ordinary snapshots only need totals. Keep small per-opponent sums for
+    // catch-up and post-match reports after the event queue is drained.
+    if(recapUnit&&event.amount>0&&(event.type==='damage'||event.type==='healing')){
+      const actor=state.units.get(event.sourceId);
+      if(actor&&!actor.summonKind){
+        const byTarget=actor.reportTargets??=new Map();
+        // Expiring summons may be gone at reconnect. Group them by kind.
+        const key=recapUnit.summonKind?'summon:'+recapUnit.summonKind:recapUnit.id;
+        let pair=byTarget.get(key);
+        if(!pair){pair=[0,0];byTarget.set(key,pair);}
+        pair[event.type==='damage'?0:1]+=event.amount;
+      }
+    }
     state.eventSequence += 1;
     state.events.push({ id: state.eventSequence, tick: state.tick, time: round(state.time), ...event });
   }
@@ -224,6 +237,9 @@ export function createSimulation({
       return rejectAction(unit, action, 'stale_sequence');
     }
     unit.lastActionSequence = action.sequence;
+    if(action.abilityId==='pala.righteous_strike'&&unit.classId==='pala'){
+      return combat.righteousStrike(unit,state.units.get(action.targetId))?{ok:true,reason:null}:rejectAction(unit,action,'strike_unavailable');
+    }
     const sourceAbility = abilities.get(action.abilityId);
     if (!sourceAbility || sourceAbility.classId !== unit.classId) return rejectAction(unit, action, 'unknown_ability');
     const ability = combat.prepareAbility(unit, sourceAbility);
@@ -519,6 +535,7 @@ export function createSimulation({
     }
     combat.tickFlurryStrikes();
     combat.tickMeleeFollowups();
+    combat.tickSpellEchoes();
     combat.tickProjectiles();
     // Fighters remain for results; spent summons must not accumulate in scans,
     // collision checks or snapshots throughout a long match.

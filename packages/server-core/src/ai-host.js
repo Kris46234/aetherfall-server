@@ -247,6 +247,21 @@ export function createAiHost(simulation, options) {
       this.controllers = new Map();
     }
     get time() { return state.time; }
+    get activeLava() { return state.activeLava; }
+    // The same stationary warning rings shown to players. Build once for all
+    // observers when a cast is released, not per bot or from predicted casts.
+    get pendingGroundImpacts() {
+      if(this.warningTick===state.tick&&this.warningEvent===state.eventSequence)return this.warnings;
+      this.warningTick=state.tick;this.warningEvent=state.eventSequence;
+      const visible=this.warnings||(this.warnings=[]);visible.length=0;
+      for(const owner of state.units.values()){
+        if(!owner.alive)continue;
+        const meteor=owner.effects.get('meteorPending'),infernal=owner.effects.get('infernalPending');
+        if(meteor)visible.push({owner,kind:'meteor',x:meteor.x,z:meteor.z,at:state.time+meteor.remaining});
+        if(infernal)visible.push({owner,kind:'infernal',x:infernal.x,z:infernal.z,at:state.time+infernal.remaining});
+      }
+      return visible;
+    }
     get dampening() { return state.dampening; }
     get units() { return [...state.units.values()]; }
     get arena() { return this.__arena || (this.__arena = buildArena()); }
@@ -277,7 +292,8 @@ export function createAiHost(simulation, options) {
       const result = simulation.applyAction(caster.id, {
         sequence,
         abilityId: ability.id,
-        targetId: target && target.id ? target.id : null
+        targetId: target && target.id ? target.id : null,
+        ...(target?.groundTarget?{x:target.x,z:target.z}:{})
       });
       if (result && result.ok) refresh(caster);
       return !!(result && result.ok);
@@ -332,6 +348,12 @@ export function createAiHost(simulation, options) {
       this.syncAll();
       abilitiesFor(unit);
       controller.update(dt);
+      // Match the passive support attack pass in the offline game. Never
+      // seek a new opponent or walk into melee for this attack.
+      if (unit.classId === 'pala' && unit.alive && !(unit.cooldowns.get('pala.righteous_strike')>0)) {
+        const enemy = controller.supportStrikeTarget();
+        if (enemy) combat.righteousStrike(unit,enemy);
+      }
     }
   }
   return new AiHost();

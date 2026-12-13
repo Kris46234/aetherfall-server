@@ -10,7 +10,7 @@ const sageClass=updated.classes.find(c=>c.id==='sage');
 sageClass.talentAbilities=sageClass.talentAbilities.filter(a=>a.id!=='sage_natures_grasp');
 sageClass.baseAbilities.push(
  {id:'sage.brambleburst',classId:'sage',source:'base',name:'Brambleburst',icon:'🌵',type:'root',school:'nature',range:22,castTime:0,cooldown:20,cost:10,baseValue:3,damageValue:360,splashValue:150,splashRadius:4},
- {id:'sage.thorns',classId:'sage',source:'base',name:'Thorns',icon:'🌿',type:'thorns',school:'nature',range:28,castTime:0,cooldown:45,cost:8,baseValue:90}
+ {id:'sage.thorns',classId:'sage',source:'base',name:'Thorns',icon:'🌿',type:'thorns',school:'nature',range:28,castTime:0,cooldown:45,cost:8,baseValue:135}
 );
 updated.classes.find(c=>c.id==='wind').talentAbilities.push({id:'wind_reverse_harm',classId:'wind',source:'talent',name:'Reverse Harm',type:'reverseHarm',school:'nature',castTime:0,cooldown:10,cost:0,range:0,baseValue:.16});
 const shadowTalents=updated.classes.find(c=>c.id==='shadow').talentAbilities;

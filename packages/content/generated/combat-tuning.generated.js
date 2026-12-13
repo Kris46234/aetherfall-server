@@ -1,8 +1,8 @@
-// Generated from the browser-verified combat export by tests/import-combat-export.mjs.
+// Generated from the loaded browser by tests/stamina-26815-browser.cjs.
 export const combatTuning = {
   "gear": {
     "flame": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -14,7 +14,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "shadow": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 0,
       "Agility": 650,
       "Strength": 0,
@@ -26,7 +26,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "storm": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -38,7 +38,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "wind": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 0,
       "Agility": 650,
       "Strength": 0,
@@ -50,7 +50,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "soul": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -62,7 +62,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "sage": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -74,7 +74,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "pala": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -86,7 +86,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "disc": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -98,7 +98,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "warrior": {
-      "Stamina": 702,
+      "Stamina": 811,
       "Intellect": 0,
       "Agility": 0,
       "Strength": 650,
@@ -6294,7 +6294,7 @@ export const combatTuning = {
           "cd": 7,
           "cost": 6,
           "value": 158,
-          "tip": "Instantly strike an enemy for 158 Fire damage, increased by 30% if the target is burning. After Meteor lands, your next Ember Lance has its cooldown reset, deals 15% more damage and can be fired immediately between your other abilities. Target: a living enemy."
+          "tip": "Instantly strike an enemy for 158 Fire damage, increased by 30% if the target is burning. After Meteor lands, your next Ember Lance has its cooldown reset, deals 15% more damage and can be fired immediately between your other abilities. Each hit has a 40% chance to split into two comets for 31 extra Fire damage each. Target: a living enemy."
         },
         {
           "name": "Frostfire Nova",
@@ -6366,7 +6366,7 @@ export const combatTuning = {
           "cd": 20,
           "cost": 8,
           "value": 205,
-          "tip": "Choose a location within 25m. After a short warning, a meteor lands for 205 Fire damage to enemies in a 5.2m area and burns them for 5 sec. When it lands, your next Ember Lance deals 15% more damage, has its cooldown reset and can be fired between your other abilities. Targeting: choose a point on the ground, then left-click to confirm; right-click or Escape cancels."
+          "tip": "Choose a location within 25m. After a short warning, a meteor lands for 205 Fire damage to enemies in a 5.2m area and burns them for 5 sec. When it lands, your next Ember Lance deals 15% more damage, has its cooldown reset and can be fired between your other abilities. Sunspitter dives at the enemy hit nearest the centre for 300 base Fire damage after 1.35 sec. Targeting: choose a point on the ground, then left-click to confirm; right-click or Escape cancels."
         }
       ],
       "talents": {
@@ -6381,7 +6381,7 @@ export const combatTuning = {
           "cost": 3,
           "value": 18,
           "explodeValue": 190,
-          "tip": "Apply a removable 6 sec fire effect. If it is not cleansed before expiring, it explodes for heavy area damage. It can be used immediately between your other abilities. Target: a living enemy."
+          "tip": "Apply a removable 6 sec burn between casts. On expiry it explodes for 190 and leaves lava in a 3.6 m radius for 3 sec. Enemies inside take 38 Fire damage each second. Target: a living enemy."
         },
         "flame_phoenix_guard": {
           "name": "Alter Time",
@@ -6417,7 +6417,7 @@ export const combatTuning = {
           "cd": 35,
           "cost": 14,
           "value": 3,
-          "tip": "Breathe fire at a nearby enemy, disorienting them for 3 sec. Damage breaks the effect; repeated disorienting effects on the same target have shorter durations. Target: a living enemy."
+          "tip": "Deal 189 Fire damage, then disorient the enemy for 3 sec. Further damage breaks the disorient. Repeated uses have shorter durations. Target: a living enemy."
         },
         "flame_molten_armor": {
           "name": "Fire Shield",
@@ -6426,10 +6426,10 @@ export const combatTuning = {
           "school": "fire",
           "range": 0,
           "cast": 0,
-          "cd": 38,
+          "cd": 32,
           "cost": 2,
-          "value": 260,
-          "tip": "Shield yourself for 260 damage. Enemies that strike the shield take Fire damage and begin burning. Using Fire Shield also activates Overheat if learned. Target: yourself or the area around you."
+          "value": 520,
+          "tip": "Absorb up to 520 damage for 6 sec. Return 20% of the damage absorbed to attackers and burn them for 6 Fire damage per second for 3 sec. Using Fire Shield also activates Overheat if learned. Target: yourself or the area around you."
         },
         "flame_combustion": {
           "name": "Combustion",
@@ -6667,7 +6667,7 @@ export const combatTuning = {
           "cd": 27,
           "cost": 0,
           "value": 55,
-          "tip": "Deal 55 Storm damage to nearby enemies, stun them for 4 sec and ready one Volcanic Eruption. Repeated stuns on the same target have shorter durations. You can use it while moving and immediately between your other abilities. Target: yourself or the area around you."
+          "tip": "Deal 55 Storm damage within 7 m and stun for up to 4 sec. A hit prepares one Volcanic Eruption if learned. Landing a stun also resets its cooldown, so you can spend a charge before the stun and another after. Usable while moving and immediately between your other abilities. Target: yourself or the area around you."
         },
         {
           "name": "Static Aegis",
@@ -6740,8 +6740,8 @@ export const combatTuning = {
           "cast": 0,
           "cd": 12,
           "cost": 8,
-          "value": 280,
-          "tip": "Consume the charge prepared by Skybreaker Pulse to deal 280 Fire damage, followed by two 40-damage embers. Instant cast. 12 sec cooldown. Skybreaker Pulse or Molten Feedback prepares one charge for 10 sec. Target: a living enemy."
+          "value": 340,
+          "tip": "Spend one charge for 340 Fire damage and two 40-damage embers. Skybreaker Pulse or Molten Feedback prepares one charge for 10 sec. Landing a Skybreaker stun resets the 12 sec cooldown. Target: a living enemy."
         },
         "storm_static_field": {
           "name": "Healing Stream Totem",
@@ -7107,7 +7107,7 @@ export const combatTuning = {
           "cd": 14,
           "cost": 8,
           "value": 274,
-          "tip": "Instantly deal 274 Shadow damage to an enemy. Shadowfury empowers your next Pandemic Bloom by 20% for 8 sec. Target: a living enemy."
+          "tip": "Instantly deal 274 Shadow damage to an enemy. Shadowfury empowers your next Pandemic Bloom by 20% for 8 sec. Each hit has a 50% chance to unleash Widowflight for 109 extra Shadow damage. Target: a living enemy."
         },
         "soul_void_mend": {
           "name": "Chaos Bolt",
@@ -7119,7 +7119,7 @@ export const combatTuning = {
           "cd": 10,
           "cost": 6,
           "value": 510,
-          "tip": "After a 1.6 sec cast, launch a devastating bolt of chaos for 510 Shadow damage. Chaos Bolt always critically strikes, and your Critical Strike chance further increases its damage. Learning it replaces Unstable Affliction and transforms Creeping Torment into Immolate. Every Essence Siphon tick reduces its 10 sec cooldown by 3 sec. Target: a living enemy."
+          "tip": "After a 1.6 sec cast, launch a devastating bolt of chaos for 510 Shadow damage. Chaos Bolt always critically strikes and scales with Critical Strike chance. Its impact reduces healing received by 40% for 6 sec. Learning it replaces Unstable Affliction and transforms Creeping Torment into Immolate. Every Essence Siphon tick reduces its 10 sec cooldown by 3 sec. Target: a living enemy."
         },
         "soul_horror": {
           "name": "Mortal Horror",
@@ -7200,7 +7200,7 @@ export const combatTuning = {
           "cd": 0,
           "cost": 2.85,
           "value": 202,
-          "tip": "After a 1.5 sec cast, restore 202 health to yourself or an ally. If Renewal Tide has empowered this spell, the bonus is consumed and Verdant Mend heals for 150% more. Target: yourself or a living ally."
+          "tip": "After a 1.5 sec cast, restore 202 health to yourself or an ally. If Renewal Tide has empowered this spell, the bonus is consumed and Verdant Mend heals for 150% more. Each completed Mend has a 35% chance to call Meadowwing to heal you for 133. Target: yourself or a living ally."
         },
         {
           "name": "Blooming Echo",
@@ -7311,8 +7311,8 @@ export const combatTuning = {
           "cast": 0,
           "cd": 45,
           "cost": 3.8,
-          "value": 90,
-          "tip": "Protect yourself or an ally with Thorns for 12 sec. Successful direct melee attacks retaliate for 90 Nature damage and slow the attacker by 50% for 4 sec, at most once per attacker each second. Damage scales with your gear. Spells, periodic damage and reflected damage do not trigger Thorns. 45 sec cooldown. Target: yourself or a living ally."
+          "value": 135,
+          "tip": "Protect yourself or an ally with Thorns for 12 sec. Successful direct melee attacks retaliate for 135 Nature damage and slow the attacker by 50% for 4 sec, at most once per attacker each second. Damage scales with your gear. Spells, periodic damage and reflected damage do not trigger Thorns. 45 sec cooldown. Target: yourself or a living ally."
         }
       ],
       "talents": {
@@ -7365,9 +7365,9 @@ export const combatTuning = {
           "range": 28,
           "cast": 1.5,
           "cd": 0,
-          "cost": 5.7,
+          "cost": 3.42,
           "value": 190,
-          "tip": "Restore 270 health to yourself or an ally. Infusion of Light makes the next cast 50% faster and refunds 6 mana when the cast begins. Target: yourself or a living ally."
+          "tip": "Restore 270 health to yourself or an ally. Infusion of Light makes the next cast 50% faster and refunds 6 mana when the cast begins. Full casts have a 35% chance to summon a seraph for 121 extra healing on this target. Target: yourself or a living ally."
         },
         {
           "name": "Holy Shock",
@@ -7377,7 +7377,7 @@ export const combatTuning = {
           "range": 28,
           "cast": 0,
           "cd": 6,
-          "cost": 7.6,
+          "cost": 4.56,
           "value": 168,
           "damageValue": 112,
           "tip": "Instantly heal an ally for 188 health or damage an enemy for 126 Holy damage. A critical Holy Shock grants Infusion of Light, making your next Holy Light cast 50% faster and refund mana. Target: a living ally to heal or an enemy to damage."
@@ -7390,7 +7390,7 @@ export const combatTuning = {
           "range": 28,
           "cast": 0,
           "cd": 32,
-          "cost": 9.5,
+          "cost": 5.7,
           "value": 0,
           "tip": "Redirect all damage taken by an ally to you for 6 sec. This also grants Avenging Wings, increasing your healing and damage while active. Target: a living ally other than yourself."
         },
@@ -7426,7 +7426,7 @@ export const combatTuning = {
           "range": 10,
           "cast": 0,
           "cd": 30,
-          "cost": 7.6,
+          "cost": 4.56,
           "value": 4.5,
           "tip": "Stun an enemy for 4.5 sec. Shares normal stun diminishing returns with other stun effects. Target: a living enemy."
         },
@@ -7450,7 +7450,7 @@ export const combatTuning = {
           "range": 28,
           "cast": 0,
           "cd": 8,
-          "cost": 4.8,
+          "cost": 2.88,
           "value": 0,
           "tip": "Dispel one removable Polymorph, Sleep, Blind, Fear, Root or Snare from an ally. Cannot remove Stuns. 8 sec cooldown. Target: yourself or a living ally."
         },
@@ -7476,7 +7476,7 @@ export const combatTuning = {
           "range": 28,
           "cast": 0,
           "cd": 45,
-          "cost": 9.5,
+          "cost": 5.7,
           "value": 6,
           "tip": "Summon a Val’kyr with 124 health for 6 sec. It follows you or the chosen ally and makes that champion immune to all damage while the Val’kyr remains alive. Enemies can target and destroy it. Target: yourself or a living ally."
         },
@@ -7488,7 +7488,7 @@ export const combatTuning = {
           "range": 28,
           "cast": 0,
           "cd": 22,
-          "cost": 11.4,
+          "cost": 6.84,
           "value": 168,
           "damageValue": 112,
           "shots": 3,
@@ -7502,7 +7502,7 @@ export const combatTuning = {
           "range": 28,
           "cast": 0,
           "cd": 25,
-          "cost": 7.6,
+          "cost": 4.56,
           "value": 5,
           "tip": "Bless yourself or an ally for 5 sec, removing and preventing roots and movement slows while increasing movement speed by 30%. Target: yourself or a living ally."
         },
@@ -7513,7 +7513,7 @@ export const combatTuning = {
           "school": "holy",
           "range": 24,
           "cast": 0,
-          "cd": 16,
+          "cd": 9,
           "cost": 0,
           "value": 165,
           "tip": "Deal 165 Holy damage to an enemy, restore 8 mana and heal nearby allies for 101 health. Target: a living enemy."
@@ -7526,9 +7526,9 @@ export const combatTuning = {
           "range": 28,
           "cast": 0,
           "cd": 16,
-          "cost": 9.5,
+          "cost": 5.7,
           "value": 264,
-          "tip": "Instantly restore 264 health to yourself or an ally. Use it for emergency recovery when there is no time to cast Holy Light. Target: yourself or a living ally."
+          "tip": "Instantly restore 264 health to yourself or an ally. Use it for emergency recovery when there is no time to cast Holy Light. After 0.9 sec, Book of Glory heals you and allies in sight within 28 m for 152 each. Target: yourself or a living ally."
         },
         "pala_blinding_light": {
           "name": "Blinding Light",
@@ -7538,7 +7538,7 @@ export const combatTuning = {
           "range": 16,
           "cast": 0,
           "cd": 45,
-          "cost": 11.4,
+          "cost": 6.84,
           "value": 5,
           "tip": "Disorient an enemy for 5 sec. Damage breaks the effect, and repeated incapacitating effects on the same target have shorter durations. Target: a living enemy."
         }
@@ -7980,7 +7980,7 @@ export const combatTuning = {
           "disc_evangelism"
         ],
         "unlockAbility": true,
-        "desc": "Grants Dark Archangel and replaces Smite with Mind Spike. Shadow Mend increases the damage of your next Mind Spike by 35%. Mutually exclusive with Archangel.",
+        "desc": "Grants Dark Archangel and replaces Smite with Mind Spike. Shadow Mend increases the damage of your next Mind Spike by 35%. Mutually exclusive with Archangel. Mind Spike has a 35% chance to send three 32-point heals to you and three to one ally.",
         "specialisationLane": "right",
         "talentLane": "right",
         "choice": "disc_alignment",
@@ -8470,7 +8470,7 @@ export const combatTuning = {
           "meteorimpact"
         ],
         "unlockAbility": true,
-        "desc": "Apply Living Bomb for 6 sec. It explodes for area damage unless removed.",
+        "desc": "Living Bomb explodes after 6 sec unless removed, leaving lava for 3 sec. Enemies inside take 38 Fire damage each second.",
         "choiceDesc": "",
         "talentLane": "left"
       },
@@ -8561,7 +8561,7 @@ export const combatTuning = {
           "flame_ashen_vitality"
         ],
         "unlockAbility": true,
-        "desc": "Disorient a nearby enemy to escape or set up a cast. Damage breaks the effect.",
+        "desc": "Deal 189 Fire damage before a 3 sec disorient. Further damage breaks the effect.",
         "choiceDesc": "",
         "talentLane": "left"
       },
@@ -8576,7 +8576,7 @@ export const combatTuning = {
           "flame_ashen_vitality"
         ],
         "unlockAbility": true,
-        "desc": "attackers who hit the shield take fire damage and a short burn.",
+        "desc": "Unlocks Fire Shield. Absorb up to 520 damage for 6 sec. Return 20% of the damage absorbed to attackers and burn them for 6 Fire damage per sec for 3 sec.",
         "choiceDesc": "",
         "talentLane": "right"
       },
@@ -9347,7 +9347,7 @@ export const combatTuning = {
           "lavacore"
         ],
         "unlockAbility": true,
-        "desc": "Consumes an Eruption charge to launch 340 Fire damage and two 40-damage embers. On impact, Magma Conductor empowers your next normal Arc Spark or Forked Current by 20% for 8 sec. Usable during casts and off the global cooldown. Skybreaker Pulse or Molten Feedback prepares a charge. 12 sec cooldown.",
+        "desc": "Consumes an Eruption charge to launch 340 Fire damage and two 40-damage embers. On impact, Magma Conductor empowers your next normal Arc Spark or Forked Current by 20% for 8 sec. Usable during casts and off the global cooldown. Skybreaker Pulse or Molten Feedback prepares a charge. Landing a Skybreaker stun also resets the 12 sec cooldown.",
         "choiceDesc": "",
         "talentLane": "left"
       },
@@ -9829,7 +9829,7 @@ export const combatTuning = {
           "souldrain"
         ],
         "unlockAbility": true,
-        "desc": "Replaces Unstable Affliction with Chaos Bolt and Creeping Torment with Immolate. Chaos Bolt always critically strikes, and your critical strike chance further increases its damage. Each Essence Siphon tick reduces its remaining cooldown by 3 sec.",
+        "desc": "Replaces Unstable Affliction with Chaos Bolt and Creeping Torment with Immolate. Chaos Bolt always critically strikes, and your critical strike chance further increases its damage. Each Essence Siphon tick reduces its remaining cooldown by 3 sec. On impact, healing received falls by 40% for 6 sec.",
         "replaceAbility": "Unstable Affliction + Creeping Torment",
         "choiceDesc": "",
         "talentLane": "right"
@@ -10811,7 +10811,7 @@ export const combatTuning = {
           "pala_sacred_stamina"
         ],
         "unlockAbility": true,
-        "desc": "Instantly heal one ally for emergency recovery.",
+        "desc": "Instantly heal one ally. After 0.9 sec your prayer book heals you and allies in sight within 28 m for 152 each.",
         "choiceDesc": "",
         "talentLane": "left"
       },
@@ -12030,10 +12030,10 @@ export const combatTuning = {
     ]
   },
   "balance": {
-    "dpsHP": 1500,
-    "healerHP": 1375,
+    "dpsHP": 1732.5000000000005,
+    "healerHP": 1588.1250000000005,
     "manaRegen": 0.82,
-    "healerManaRegen": 2.38,
+    "healerManaRegen": 1.666,
     "duelistManaRegen": 1.42,
     "stormManaRegen": 1.48,
     "soulManaRegen": 2.35,

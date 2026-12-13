@@ -80,6 +80,10 @@
   blood:{color:0xdb5971,accent:0xffbe8a,shape:'embers',sound:'proc'}
  };
  const buffDefs={
+  expSoulFracture:['Soul Fracture','🟣','affliction',[]],
+  expPhoenixSparks:['Phoenix Sparks','🔥','ash',['Cinder Bolt']],
+  expDawnbell:['Dawnbell','🔔','avenger',['Righteous Strike']],
+  expTwilightScript:['Twilight Script','📜','twilight',['Smite','Mind Spike']],
   expOpenHand:['Open Hand','👊','combo',['Zephyr Palm']],
   expAftercut:['Aftercut','🌙','twilight',['Night Slash']],
   expIronEcho:['Iron Echo','⚔️','steel',['Mortal Swing']],
@@ -110,6 +114,10 @@
  effectMeta.expSlipstream.description='You can cast your next Arc Spark while moving. Instant casts preserve Slipstream.';
  effectMeta.expTurnToMercy.description='Your next Shadow Mend takes 25% less time to cast, down to 0.75 sec.';
  effectMeta.expTurnToJudgement.description='Your next Smite or Mind Spike takes 25% less time to cast, down to 0.75 sec.';
+ effectMeta.expSoulFracture.description='At 2 stacks the next Soul Scar or Immolate tick deals 28 extra damage and restores 22 health. Only one tick counts each second.';
+ effectMeta.expPhoenixSparks.description='Your next Cinder Bolt triggers Phoenix Sparks, dealing 34 extra base damage and bringing Ember Lance back 1 sec sooner.';
+ effectMeta.expDawnbell.description='Left-click an enemy in melee range. Your next Righteous Strike rings Dawnbell for 18 extra damage and takes 1 sec off Holy Shock.';
+ effectMeta.expTwilightScript.description='Your next Smite or Mind Spike adds 14 base damage and heals your most injured ally with Atonement for 42.';
  const followupDamage=28;
  effectMeta.expOpenHand.description='Your next Zephyr Palm that deals damage triggers up to three quick strikes for '+followupDamage+' base damage in total.';
  effectMeta.expAftercut.description='Your next Night Slash that deals damage triggers a shadow combo for '+followupDamage+' base damage in total.';
@@ -289,7 +297,11 @@
  function onHit(api,c,t,event){
   if(!(Number(event.amount)>0))return;
   const label=canonicalLabel(event.label),periodic=!!event.periodic,id=cls(c);
+  if(!periodic&&((id==='flame'&&label==='Ember Lance')||(id==='soul'&&label==='Pandemic Bloom')||(id==='disc'&&label==='Mind Spike')))api.burstHit?.(c,t,label);
   if(id==='wind'||id==='warrior'||id==='shadow')api.followup?.(c,t,label,periodic);
+  else if((id==='flame'&&label==='Cinder Bolt')||(id==='soul'&&periodic&&(label==='Soul Scar'||label==='Immolate'))||
+    (id==='disc'&&(label==='Smite'||label==='Mind Spike'))||(id==='pala'&&(label==='Holy Shock'||label==='Righteous Strike')))
+   api.echo?.(c,t,label,periodic);
   if(id==='storm'&&!periodic&&label==='Volcanic Eruption')grant(api,c,'expMagmaConductor',8);
   if(id==='storm'&&!periodic&&!event.stormkeeperSpark&&['Arc Spark','Forked Current'].includes(label))spend(api,c,'expMagmaConductor');
   if(id==='flame'){
@@ -392,6 +404,7 @@
  }
  function onHeal(api,c,t,event){
   const label=canonicalLabel(event.label),amount=Number(event.amount)||0,id=cls(c),periodic=!!event.periodic;
+  if(!periodic&&((id==='pala'&&label==='Holy Shock')||(id==='sage'&&(label==='Dream Echo'||label==='Dream Echo (copy)'))))api.echo?.(c,t,label,false);
   if(id==='disc'){
    if(amount>0&&label==='Penance Direct Heal'&&has(api,c,'disc_guiding_grace')){
     const mark=api.effects(t).find(e=>e.type==='atonement'&&api.owned(e,c)&&api.time(e)>0);
@@ -430,7 +443,8 @@
  }
  function onResolve(api,c,t,a){
   const name=a.name,id=cls(c);
-  if(a.flashpoint)api.proc(c,'ash','Flashpoint',c);
+  if((id==='pala'&&(name==='Holy Light'||name==='Word of Glory'))||(id==='sage'&&name==='Verdant Mend'))api.burstCast?.(c,t,a);
+  if(a.flashpoint){api.proc(c,'ash','Flashpoint',c);set(api,c,'expPhoenixSparks',3);}
   if(id==='pala'&&name==='Holy Light'&&a.infused)api.reduce(c,'Holy Shock',2);
   if(id==='storm'&&name==='Forked Current')grant(api,c,'expSlipstream',6);
   if(a.slipstream){
@@ -503,6 +517,215 @@
  function prime(api,c,key,seconds){
   const active=live(api,c,key);
   if(!active||api.time(active)<seconds)set(api,c,key,seconds);
+ }
+ // Ground-targeted Meteor locks one survivor when it lands. A later target
+ // switch, or moving another enemy into the circle, cannot redirect the dive.
+ const skyfall=Object.freeze({
+  flight:1.35,damage:300,wound:6,penalty:.40,
+  nearer(current,t,point){
+   if(!t.alive||t.destroyed||t.summonKind||t.healingStreamTotem||t.infernal)return current;
+   if(!current)return t;
+   const d=(u)=>(u.x-point.x)**2+(u.z-point.z)**2;
+   return d(t)<d(current)?t:current;
+  },
+  canDive(api,c,t){
+   return !!(c?.alive&&t?.alive&&c.team!==t.team&&!c.destroyed&&!t.destroyed&&
+    !live(api,c,'stealth')&&!live(api,t,'stealth')&&!live(api,t,'iceBlock')&&
+    !live(api,t,'cloakShadows')&&!live(api,t,'guardianImmunity')&&!fragile.some(k=>live(api,t,k)));
+  }
+ });
+ // Only successful primary spells can start these sequences. All prices,
+ // resources, crit rolls and cast locks belong to the original ability.
+ // One timeline for the client and the authoritative simulation. Animations
+ // announce an effect, but only this clock may deliver damage or healing.
+ const burstRules=Object.freeze({
+  comets:{chance:.40,damage:31},widow:{chance:.50,damage:109},
+  lava:{radius:3.6,damage:38,seconds:3},angel:{chance:.35,heal:121},
+  prayer:{heal:152},butterfly:{chance:.35,heal:133},weave:{chance:.35,heal:32},
+  breath:{damage:189}
+ });
+ const champion=u=>u?.alive&&!u.destroyed&&!u.summonKind&&!u.summonedUnit&&!u.healingStreamTotem&&!u.netSummon;
+ class SpellBursts{
+  constructor(api){this.api=api;this.pending=[];this.lava=[];}
+  friend(c,t){
+   return champion(t)&&c.team===t.team&&(c===t||this.api.reach(c,t,28));
+  }
+  enqueue(c,t,key,delay,beat=0,start=this.api.now()){
+   const e={c,t,key,beat,at:start+delay};
+   let i=this.pending.length;
+   while(i&&this.pending[i-1].at>e.at)i--;
+   this.pending.splice(i,0,e);
+  }
+  hit(c,t,name){
+   if(!c.alive||!t.alive||c.team===t.team)return;
+   const {roll,cue,units}=this.api;
+   if(name==='Ember Lance'&&roll()<burstRules.comets.chance){
+    cue(c,t,'comets');
+    this.enqueue(c,t,'comet',.53,0);this.enqueue(c,t,'comet',.79,1);
+   }else if(name==='Pandemic Bloom'&&roll()<burstRules.widow.chance){
+    cue(c,t,'widow');this.enqueue(c,t,'widowBurst',1.27);
+   }else if(name==='Mind Spike'&&roll()<burstRules.weave.chance){
+    let ally;
+    for(const u of units())if(u!==c&&this.friend(c,u)&&(!ally||u.hp/u.maxHp<ally.hp/ally.maxHp))ally=u;
+    cue(c,ally||c,'weave');
+    // Keep each half on its original recipient. A missing ally does not
+    // turn six beams into a double-strength solo heal.
+    for(let i=0;i<6;i++){
+     const to=i%2?c:ally;if(!to)continue;
+     this.enqueue(c,to,'weaveBolt',.14+.18*i,i);
+    }
+   }
+  }
+  cast(c,t,a){
+   if(!c.alive||!this.friend(c,t))return;
+   const {roll,cue,units}=this.api;
+   if(a.name==='Holy Light'&&!a.riposteUsed&&!a.infused&&(a.castTime??a.cast)>0&&roll()<burstRules.angel.chance){
+    cue(c,t,'angel');this.enqueue(c,t,'angelHeal',1.05);
+   }else if(a.name==='Word of Glory'){
+    cue(c,c,'prayerBook');
+    for(const u of units())if(this.friend(c,u)){
+     cue(c,u,'prayerPage');this.enqueue(c,u,'pageHeal',.9);
+    }
+   }else if(a.name==='Verdant Mend'&&roll()<burstRules.butterfly.chance){
+    cue(c,c,'butterfly');this.enqueue(c,c,'mothHeal',1.15);
+   }
+  }
+  pool(c,t){
+   if(!c?.alive)return;
+   const now=this.api.now(),{radius,seconds}=burstRules.lava;
+   const pool={x:t.x,z:t.z,radius,team:c.team,until:now+seconds,next:now+1,source:c};
+   this.lava.push(pool);
+   this.api.cue(c,t,'lava',0,pool);
+  }
+  hostile(c,t){
+   const {has}=this.api;
+   return t?.alive&&!t.destroyed&&c.team!==t.team&&!has(t,'stealth')&&!has(t,'iceBlock')&&
+    !has(t,'cloakShadows')&&!has(t,'guardianImmunity')&&!fragile.some(key=>has(t,key));
+  }
+  step(now){
+   const {cue,damage,heal,units,reach,floor}=this.api;
+   for(let i=this.lava.length-1;i>=0;i--){
+    const pool=this.lava[i],c=pool.source;
+    while(c.alive&&!c.destroyed&&pool.next<=now+1e-6&&pool.next<=pool.until+1e-6){
+     pool.next++;
+     for(const t of units()){
+      if(t.team===pool.team||(t.x-pool.x)**2+(t.z-pool.z)**2>pool.radius**2||!this.hostile(c,t)||!floor(pool,t))continue;
+      damage(c,t,burstRules.lava.damage,'Molten Ground','fire',true);
+     }
+    }
+    if(now+1e-6>=pool.until||!c.alive||c.destroyed)this.lava.splice(i,1);
+   }
+   while(this.pending.length&&this.pending[0].at<=now+1e-6){
+    const {c,t,key,beat,at}=this.pending.shift();
+    if(!c.alive||c.destroyed||!t.alive||t.destroyed)continue;
+    if(key==='comet'||key==='widowBurst'){
+     if(!this.hostile(c,t)||!reach(c,t,30))continue;
+     const comet=key==='comet';
+     if(damage(c,t,comet?burstRules.comets.damage:burstRules.widow.damage,comet?'Twin Comets':'Widowflight',comet?'fire':'shadow',false))
+      cue(c,t,key,beat);
+     continue;
+    }
+    if(!this.friend(c,t))continue;
+    if(key==='weaveBolt'){
+     // A missed launch cannot heal a recipient who comes back into sight mid-flight.
+     cue(c,t,key,beat);
+     this.enqueue(c,t,'weaveHeal',.26,beat,at);
+     continue;
+    }
+    if(key==='weaveHeal')heal(c,t,burstRules.weave.heal,'Lightweave');
+    else if(key==='angelHeal')heal(c,t,burstRules.angel.heal,"Seraph's Grace");
+    else if(key==='pageHeal')heal(c,t,burstRules.prayer.heal,'Book of Glory');
+    else if(key==='mothHeal')heal(c,t,burstRules.butterfly.heal,'Meadowwing');
+    cue(c,t,'grace',beat);
+   }
+  }
+ }
+ const echoes={
+  flame:{name:'Phoenix Sparks',school:'fire',range:26,damage:34},
+  soul:{name:'Soul Fracture',school:'shadow',range:25,damage:28,heal:22},
+  pala:{name:'Dawnbell',school:'holy',range:28,damage:22,heal:42,melee:18},
+  disc:{name:'Twilight Script',school:'holy',range:25,damage:14,heal:42},
+  sage:{name:'Dreambloom',school:'nature',range:28,heal:26,copy:60}
+ };
+ class SpellEchoes {
+  constructor(){this.state=new WeakMap();this.pending=[];}
+  trigger(api,c,t,label,periodic,now){
+   const id=cls(c),rule=echoes[id];
+   if(!rule||!c.alive||!t.alive||c.destroyed||t.destroyed)return;
+   const healing=c.team===t.team;
+   let state=this.state.get(c);
+   if(!state){state={last:-1,miss:0,nextTick:0};this.state.set(c,state);}
+   const roll=api.echoRandom||api.random;
+   let amount,range=rule.range;
+   if(id==='flame'||(id==='pala'&&label==='Righteous Strike')){
+    const flame=id==='flame',key=flame?'expPhoenixSparks':'expDawnbell';
+    if(healing||periodic||(flame&&label!=='Cinder Bolt'))return;
+    if(live(api,c,key))spend(api,c,key);
+    else if(state.miss<3&&roll()>=.42+state.miss*.22){state.miss++;return;}
+    state.miss=0;amount=flame?rule.damage:rule.melee;
+    if(!flame)range=4.15;
+   }else if(id==='soul'){
+    if(healing||!periodic||!['Soul Scar','Immolate'].includes(label)||now+.00001<state.nextTick)return;
+    // A second DoT or a second target cannot accelerate the drain.
+    state.nextTick=now+.95;
+    // The visible, expiring stacks are the counter in both simulations.
+    const stacks=Number(live(api,c,'expSoulFracture')?.stacks||0);
+    if(stacks<2){set(api,c,'expSoulFracture',4,{stacks:stacks+1});return;}
+    spend(api,c,'expSoulFracture');amount=rule.damage;
+   }else if(id==='pala'){
+    if(label!=='Holy Shock'||periodic)return;
+    set(api,c,'expDawnbell',8);
+    amount=healing?rule.heal:rule.damage;
+   }else if(id==='disc'){
+    if(healing||periodic||!['Smite','Mind Spike'].includes(label))return;
+    if(!live(api,c,'expTwilightScript')){set(api,c,'expTwilightScript',8);return;}
+    spend(api,c,'expTwilightScript');amount=rule.damage;
+   }else if(id==='sage'){
+    if(!healing||periodic||!['Dream Echo','Dream Echo (copy)'].includes(label))return;
+    amount=label==='Dream Echo'?rule.heal:rule.copy;
+   }else return;
+   const variant=state.last<0?Number(roll()<.5):1-state.last;
+   state.last=variant;
+   this.pending.push({c,t,id,label,rule,range,healing,variant,amount,beat:0,next:now+.22});
+  }
+  step(now,api,canReach,damage,heal,allies,show){
+   for(let i=this.pending.length-1;i>=0;i--){
+    const e=this.pending[i],{c,t,id,variant,label,healing,rule}=e;
+    if(e.next>now+.00001)continue;
+    while(e.next<=now+.00001){
+     const first=e.beat===0,done=variant===1||!first;
+     const amount=variant?e.amount:e.amount/2;
+     let stop=!c.alive||!t.alive||t.destroyed||c.destroyed||c.mounted||
+      (c.team===t.team)!==healing||!canReach(c,t,e.range);
+     if(!stop&&!healing){
+      stop=live(api,c,'stealth')||live(api,t,'stealth')||live(api,t,'iceBlock')||
+       live(api,t,'guardianImmunity')||live(api,t,'cloakShadows')||
+       fragile.some(k=>live(api,t,k))||label==='Righteous Strike'&&disabled.some(k=>live(api,c,k));
+     }
+     if(stop){this.pending.splice(i,1);break;}
+     if(healing)heal(c,t,amount,rule.name);
+     else if(!damage(c,t,amount,e)){this.pending.splice(i,1);break;}
+     if(first){
+      if(id==='flame')api.reduce(c,'Ember Lance',1);
+      if(id==='pala'&&label==='Righteous Strike')api.reduce(c,'Holy Shock',1);
+     }
+     if(id==='soul'&&c.alive)heal(c,c,variant?rule.heal:rule.heal/2,rule.name);
+     if(id==='disc'&&first){
+      // Pick once per pair. Splitting the animation does not double the heal.
+      let chosen;
+      for(const ally of allies()){
+       if(!ally.alive||ally.team!==c.team||ally.hp>=ally.maxHp||
+        (chosen&&chosen.hp/chosen.maxHp<=ally.hp/ally.maxHp))continue;
+       if(owns(api,c,ally,a=>a.type==='atonement')&&canReach(c,ally,28))chosen=ally;
+      }
+      if(chosen)heal(c,chosen,rule.heal,rule.name);
+     }
+     show(e);
+     if(done){this.pending.splice(i,1);break;}
+     e.beat++;e.next+=.28;
+    }
+   }
+  }
  }
  class Followups {
   constructor(){this.patterns=new WeakMap();this.pending=[];}
@@ -578,5 +801,5 @@
    }
   }
  }
- root.AETHER_CLASS_EXPANSION={Followups,followups,followupDamage,followupTiming,FlurryQueue,nodes,effectMeta,profiles,actionHighlights,flashpoint,flashpointWindow,mobileSiphon,penanceBolt,grantCinders,modifyAbility,damageMultiplier,healMultiplier,onHit,onHeal,onResolve};
+ root.AETHER_CLASS_EXPANSION={SpellBursts,burstRules,skyfall,SpellEchoes,echoes,Followups,followups,followupDamage,followupTiming,FlurryQueue,nodes,effectMeta,profiles,actionHighlights,flashpoint,flashpointWindow,mobileSiphon,penanceBolt,grantCinders,modifyAbility,damageMultiplier,healMultiplier,onHit,onHeal,onResolve};
 })(globalThis);

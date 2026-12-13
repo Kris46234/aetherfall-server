@@ -69,7 +69,7 @@ export function createCombatScaling({state,getEffect,talentRank}) {
  }
  function damageMultiplier(unit,target,label=''){
   const cls=unit.classId;
-  let m=(cls==='soul'?.67068:cls==='disc'?1.144:cls==='storm'?.805:1)*talentDamage(unit,target,label)*gearMultiplier(unit,'Power');
+  let m=(cls==='soul'?.67068:cls==='disc'?1.144:cls==='storm'?classDesign.stormRotation.damageScale:1)*talentDamage(unit,target,label)*gearMultiplier(unit,'Power');
   if(cls==='shadow'&&label!=='Night Slash')m*=1.10;
   if(get(unit,'darkArchangel'))m*=1.30;
   if(get(unit,'avatar'))m*=1.18;

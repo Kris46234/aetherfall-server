@@ -423,8 +423,8 @@ Deno.serve((request: Request) => {
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
     return Response.json({
       service: 'Aetherfall authoritative co-op',
-      release: '2.68.15',
-      contentVersion: '2.68.15',
+      release: '2.68.17',
+      contentVersion: '2.68.17',
       protocol: PROTOCOL_VERSION,
       multiplayerAvailable: MULTIPLAYER_AVAILABLE,
       status: MULTIPLAYER_AVAILABLE?'ready':'maintenance',

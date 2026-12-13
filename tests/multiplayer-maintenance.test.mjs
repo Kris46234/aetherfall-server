@@ -13,7 +13,7 @@ for(const [index,flag] of [undefined,'false','true'].entries())test('multiplayer
  try{
   let health;
   for(let i=0;i<40;i++){try{health=await(await fetch('http://127.0.0.1:'+port,{signal:AbortSignal.timeout(500)})).json();break;}catch{await new Promise(r=>setTimeout(r,80));}}
-  assert.equal(health?.release,'2.68.15',log);
+  assert.equal(health?.release,'2.68.17',log);
   assert.equal(health.multiplayerAvailable,flag==='true');
   assert.equal(health.status,flag==='true'?'ready':'maintenance');
   assert.equal(health.activeRooms,0);

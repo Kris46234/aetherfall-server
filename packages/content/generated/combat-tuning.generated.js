@@ -2,7 +2,7 @@
 export const combatTuning = {
   "gear": {
     "flame": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -14,7 +14,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "shadow": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 0,
       "Agility": 650,
       "Strength": 0,
@@ -26,7 +26,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "storm": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -38,7 +38,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "wind": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 0,
       "Agility": 650,
       "Strength": 0,
@@ -50,7 +50,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "soul": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -62,7 +62,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "sage": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -74,7 +74,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "pala": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -86,7 +86,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "disc": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 650,
       "Agility": 0,
       "Strength": 0,
@@ -98,7 +98,7 @@ export const combatTuning = {
       "Critical Strike": 0
     },
     "warrior": {
-      "Stamina": 811,
+      "Stamina": 770,
       "Intellect": 0,
       "Agility": 0,
       "Strength": 650,
@@ -12030,8 +12030,8 @@ export const combatTuning = {
     ]
   },
   "balance": {
-    "dpsHP": 1732.5000000000005,
-    "healerHP": 1588.1250000000005,
+    "dpsHP": 1645.8750000000005,
+    "healerHP": 1508.7187500000005,
     "manaRegen": 0.82,
     "healerManaRegen": 1.666,
     "duelistManaRegen": 1.42,

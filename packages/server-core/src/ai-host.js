@@ -13,7 +13,7 @@ import {
 } from '../generated/ai-controller.generated.js';
 import { catalogue } from '../../content/src/catalogue.js';
 import {classDesign} from '../../content/src/combat-tuning.js';
-import { hasLineOfSight,resolveArenaBounds } from '../../simulation/src/geometry.js';
+import { resolveArenaBounds, resolvePillarCollisions } from '../../simulation/src/geometry.js';
 import { arenaLayouts } from '../../content/src/arena-layouts.js';
 
 const BALANCE = Object.freeze({ arenaX: 32, arenaZ: 22, gcd: 1, unitRadius: .62 });
@@ -24,8 +24,8 @@ function dist(a, b) {
 function clamp(value, low, high) {
   return Math.max(low, Math.min(high, value));
 }
-function isUntargetableStealth() {
-  return false;
+function isUntargetableStealth(unit, viewer) {
+  return !!(unit?.alive && viewer && viewer.team !== unit.team && unit.has?.('stealth'));
 }
 function windTigereyeStacks(unit) {
   return Math.max(0, Math.min(6, Number((unit && unit.tigereyeStacks) || 0)));
@@ -79,7 +79,7 @@ export function abilityListFor(classId, talents) {
     if (ability) list.push(toClientAbility(ability));
   }
   if(classId==='disc'&&Number(learned.disc_dark_archangel)>0){const smite=list.find(a=>a.name==='Smite');if(smite)Object.assign(smite,{from:'Smite',name:'Mind Spike',school:'shadow',cast:1.30,value:102,atonementHeal:96});}
-  for (const talentId of [...(CLIENT_TALENT_ORDER[classId] || []),...(classId==='wind'?['wind_reverse_harm']:[])]) {
+  for (const talentId of CLIENT_TALENT_ORDER[classId] || []) {
     if (!(Number(learned[talentId]) > 0)) continue;
     const ability = BY_ID.get(talentId);
     if (!ability || classId==='storm'&&talentId==='storm_grounding_aegis') continue;
@@ -115,15 +115,18 @@ export function createAiHost(simulation, options) {
   const Helpers = createGameHelpers(deps);
   const state = simulation.state;
   const combat = simulation.combat;
-  const abilityCache = new Map();
-  const sequences = new Map();
+  const abilityCache = new WeakMap();
 
   function abilitiesFor(unit) {
-    const key = unit.classId + '|' + Object.keys(unit.talents || {}).sort().join(',');
-    if (!abilityCache.has(key)) abilityCache.set(key, abilityListFor(unit.classId, unit.talents));
-    const list = abilityCache.get(key);
-    deps.AB[unit.classId] = list;
-    return list;
+    // Preparation replaces the talent object when a player changes build.
+    // Keep the resulting spell list per actor instead of sorting every rank on every lookup.
+    let entry = abilityCache.get(unit);
+    if (!entry || entry.talents !== unit.talents || entry.classId !== unit.classId) {
+      entry = { classId: unit.classId, talents: unit.talents, list: abilityListFor(unit.classId, unit.talents) };
+      abilityCache.set(unit, entry);
+    }
+    deps.AB[unit.classId] = entry.list;
+    return entry.list;
   }
 
   function decorate(unit) {
@@ -138,44 +141,37 @@ export function createAiHost(simulation, options) {
        a Map. Add value-iterating helpers rather than replacing the Map. */
     const effects = unit.effects;
     const adaptEffect = effect => {
-      // Offline AI compares owner objects. Keep this view non-enumerable so
-      // authoritative snapshots never serialize a unit graph or circular reference.
-      if (!Object.getOwnPropertyDescriptor(effect, 'source')?.get) Object.defineProperty(effect, 'source', { configurable:true, enumerable:false, get:()=>state.units.get(effect.sourceId) });
+      // Dynamic aliases let multiple bots inspect one effect without adding
+      // timers or a circular graph of casters to the public snapshot.
+      if (!Object.hasOwn(effect, 'source')) Object.defineProperties(effect, {
+        source: { get() { return state.units.get(this.sourceId); } },
+        time: { get() { return this.remaining; } }
+      });
       return effect;
     };
-    const values = () => {
+    effects.find = fn => {
+      for (const effect of effects.values()) if (fn(adaptEffect(effect))) return effect;
+    };
+    effects.some = fn => !!effects.find(fn);
+    effects.filter = fn => {
       const out = [];
-      for (const [key, effect] of effects) {
-        effect.time = effect.remaining;
-        if (!effect.type) effect.type = key;
-        out.push(adaptEffect(effect));
-      }
+      for (const effect of effects.values()) if (fn(adaptEffect(effect))) out.push(effect);
       return out;
     };
-    effects.filter = fn => values().filter(fn);
-    effects.some = fn => values().some(fn);
-    effects.find = fn => values().find(fn);
     unit.has = function (type) {
       let effect = combat.getEffect(this, type);
       if (!effect) {
         const alias = EFFECT_ALIASES.get(type);
         effect = alias ? combat.getEffect(this, alias) : null;
       }
-      if (!effect) return null;
-      /* The AI reads effect.time; the simulation stores remaining. Without this every
-         duration check in the AI silently compares against undefined. */
-      effect.time = effect.remaining;
-      if (!effect.type) effect.type = type;
-      return adaptEffect(effect);
+      return effect ? adaptEffect(effect) : null;
     };
     unit.name = unit.displayName || unit.id;
-    unit.ai = null;
-    unit.mounted = false;
+    // The simulation owns mount state and combatUntil, including on player units.
     unit.aiMountDelay = 0;
     unit.aiPoint = null;
     unit.fistsFx = null;
     unit.mesh = { rotation: { x: 0, y: 0, z: 0 } };
-    unit.combatUntil = Number.POSITIVE_INFINITY;
     unit.__aiReady = true;
     return unit;
   }
@@ -184,11 +180,12 @@ export function createAiHost(simulation, options) {
      client cast shape. Rebuild those views once per decision tick. */
   function refresh(unit) {
     const list = abilitiesFor(unit);
-    const cds = new Array(list.length);
+    const cds = unit.cds?.length === list.length ? unit.cds : new Array(list.length);
     for (let i = 0; i < list.length; i++) cds[i] = Number(unit.cooldowns.get(list[i].id) || 0);
     unit.cds = cds;
     unit.moveSpeed = unit.speed;
     const cast = unit.cast;
+    if (unit.ai && cast?.channel) cast.moveCast = cast.moveSpeedMultiplier > 0;
     if (cast && !cast.__aiReady) {
       Object.defineProperty(cast, 'a', { get() { return this.ability; }, configurable: true });
       Object.defineProperty(cast, 'left', { get() { return this.remaining; }, configurable: true });
@@ -196,7 +193,6 @@ export function createAiHost(simulation, options) {
       Object.defineProperty(cast, 'target', {
         get() { return state.units.get(this.targetId) || null; }, configurable: true
       });
-      cast.uninterruptible = cast.kind === 'bladestorm' || cast.kind === 'fists';
       cast.bladestorm = cast.kind === 'bladestorm';
       cast.discPenance = cast.kind === 'discPenance';
       cast.__aiReady = true;
@@ -204,7 +200,7 @@ export function createAiHost(simulation, options) {
   }
 
   function buildArena() {
-    const pillars = state.arena.pillars.map(p => (p.r === undefined ? Object.assign(p, { r: p.radius }) : p));
+    const pillars = state.arena.pillars.map(p => ({ ...p, r: p.radius }));
     const blockingPillar = (a, b) => {
       if (!a || !b) return null;
       if(!arenaLayouts.segmentInside(a,b,state.arena))return {boundary:true,x:(a.x+b.x)/2,z:(a.z+b.z)/2,r:1};
@@ -225,9 +221,13 @@ export function createAiHost(simulation, options) {
       blockingPillar,
       navigationWaypoint: (a,b) => arenaLayouts.navigationWaypoint(a,b,state.arena,BALANCE.unitRadius),
       los: (a, b) => !blockingPillar(a, b),
-      /* The simulation resolves bounds and pillar overlap every step; this only keeps
-         the AI from walking a unit far outside the arena between ticks. */
-      constrain: (pos,from=null) => {const r=pos.radius||BALANCE.unitRadius;resolveArenaBounds(pos,state.arena,r,from);for(const p of pillars)if(p.shape==='box')arenaLayouts.constrainBox(pos,p,r,from);}
+      // Escape and rescue destinations must be reachable before the next simulation tick.
+      constrain(pos, from = null) {
+        const r = pos.radius || BALANCE.unitRadius;
+        resolveArenaBounds(pos, state.arena, r, from);
+        resolvePillarCollisions(pos, pillars, r, from);
+        resolveArenaBounds(pos, state.arena, r, from);
+      }
     };
   }
 
@@ -235,6 +235,7 @@ export function createAiHost(simulation, options) {
     constructor() {
       super();
       this.difficulty = opts.difficulty || 'normal';
+      this.botProfile = opts.profile ? Object.freeze({ ...opts.profile }) : null;
       this.mode = opts.mode || '2v2';
       this.queueType = 'skirmish';
       this.phase = 'fight';
@@ -249,14 +250,30 @@ export function createAiHost(simulation, options) {
     get dampening() { return state.dampening; }
     get units() { return [...state.units.values()]; }
     get arena() { return this.__arena || (this.__arena = buildArena()); }
+    get smokeBombs() {
+      // Share one field list across decisions, including a new cloud placed mid-tick.
+      // Occupancy and cross-boundary checks below always read live positions.
+      if (this.smokeTick !== state.tick || this.smokeEvent !== state.eventSequence) {
+        this.smokeTick = state.tick;
+        this.smokeEvent = state.eventSequence;
+        this.fields = combat.smokeBombSnapshot();
+      }
+      return this.fields;
+    }
+    smokeBlocks(source, target) { return combat.smokeBlocks(source, target); }
+    smokeZoneFor(unit) { return combat.smokeZoneFor(unit); }
+    botStepSpeed(unit) {
+      // Charges already advance in the simulation. Never add a normal step on top.
+      if (unit.charge || (unit.cast && !unit.cast.moveCast)) return 0;
+      return unit.speed * combat.movementMultiplier(unit);
+    }
     /* Casting is bridged to the authoritative simulation rather than the client
        pipeline, so the server stays the only thing deciding what happens. */
     tryAbility(caster, index, target) {
       if (!caster || !caster.alive) return false;
       const ability = abilitiesFor(caster)[index];
       if (!ability) return false;
-      const sequence = (sequences.get(caster.id) || 0) + 1;
-      sequences.set(caster.id, sequence);
+      const sequence = Math.max(0, caster.lastActionSequence) + 1;
       const result = simulation.applyAction(caster.id, {
         sequence,
         abilityId: ability.id,
@@ -270,7 +287,7 @@ export function createAiHost(simulation, options) {
       return !!(r && r.ok);
     }
     ratingProfile() {
-      return opts.profile || { min: .42, max: .70, interrupt: .28, kite: .34, fakeDelay: .42 };
+      return this.botProfile || { min: .42, max: .70, interrupt: .28, kite: .34, fakeDelay: .42 };
     }
     tryMount() { return false; }
     float() {}
@@ -284,7 +301,12 @@ export function createAiHost(simulation, options) {
     vfxTrail() {}
     controllerFor(unit) {
       decorate(unit);
-      if (!this.controllers.has(unit.id)) this.controllers.set(unit.id, new AIController(this, unit));
+      if (!this.controllers.has(unit.id)) {
+        const controller = new AIController(this, unit);
+        // Let partners see the real focus without serializing the controller graph.
+        Object.defineProperty(unit, 'ai', { value: controller, configurable: true });
+        this.controllers.set(unit.id, controller);
+      }
       return this.controllers.get(unit.id);
     }
     /* The AI inspects allies and enemies as well as itself, so every unit in the
@@ -306,10 +328,10 @@ export function createAiHost(simulation, options) {
       }
     }
     step(unit, dt) {
+      const controller = this.controllerFor(unit);
       this.syncAll();
       abilitiesFor(unit);
-      if(unit.classId==='wind'&&unit.talents.wind_reverse_harm&&unit.hp/unit.maxHp<.88&&!unit.cast){const i=abilitiesFor(unit).findIndex(a=>a.type==='reverseHarm');if(i>=0&&this.tryAbility(unit,i,unit))return;}
-      this.controllerFor(unit).update(dt);
+      controller.update(dt);
     }
   }
   return new AiHost();

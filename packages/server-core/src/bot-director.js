@@ -492,6 +492,8 @@ export class BotDirector {
     if (!effect(bot, 'avatar') && ratio(target) < .82 && this.#action(bot, 'war_skullbreaker', bot)) return;
     if (!effect(bot, 'warbreakerReady') && this.#action(bot, 'war_disarm', target)) return;
     if (nearbyEnemies.length >= 2 && this.#action(bot, 'war_heroic_leap', bot)) return;
+    if (effect(bot, 'gushingWoundReady') && (effect(bot, 'warbreakerReady') || effect(bot, 'empoweredSwing') || effect(bot, 'expWeightSteel'))
+       && this.#action(bot, 'warrior.mortal_swing', target)) return;
     if (!effect(target, 'bleed') && this.#action(bot, 'warrior.rend', target)) return;
     if (effect(bot, 'gushingWoundReady') && this.#action(bot, 'warrior.rend', target)) return;
     this.#action(bot, 'warrior.mortal_swing', target);
@@ -569,8 +571,10 @@ export class BotDirector {
       return;
     }
 
+    const preparedBolt = bot.classId === 'flame' && (effect(bot, 'instantBolt') || effect(bot, 'expFallingStar'));
     const rotations = {
-      flame: ['flame.ice_block', 'flame.counterflare', 'flame_combustion', 'flame_meteor_spear', 'flame.prism_hex', 'flame.ember_lance', 'flame.cinder_bolt'],
+      flame: ['flame.ice_block', 'flame.counterflare', 'flame_combustion', 'flame_meteor_spear', 'flame.prism_hex',
+        ...(preparedBolt ? ['flame.cinder_bolt', 'flame.ember_lance'] : ['flame.ember_lance', 'flame.cinder_bolt'])],
       shadow: ['shadow_cloak', 'shadow_crimson_vial', 'shadow.shadow_kick', 'shadow_shadowstep', 'shadow.ribbreaker', 'shadow_garrote', 'shadow.viper_cut', 'shadow.umbral_pounce', 'shadow.night_slash'],
       storm: ['storm.static_aegis', 'storm.wind_shear', 'storm_thunderstep', 'storm.skybreaker_pulse', 'storm.flame_shock', 'storm.forked_current', 'storm.arc_spark'],
       wind: ['wind.willow_guard', 'wind_karma', 'wind.disrupting_palm', 'wind.valley_sweep', 'wind_tiger_rush', 'wind.fists_of_fury', 'wind.cloudstep_kick', 'wind.zephyr_palm'],

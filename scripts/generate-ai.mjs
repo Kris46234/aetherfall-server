@@ -63,6 +63,8 @@ const vm = await import('node:vm');
 function slice(from, to) { return source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from))); }
 const sandbox = { Object, Set };
 vm.createContext(sandbox);
+// Shared pure definitions are referenced by the runtime's base/talent catalogue.
+vm.runInContext(await readFile(new URL('../../src/storm-spirits.js',import.meta.url),'utf8'),sandbox,{timeout:2000});
 vm.runInContext([
   slice('const COLORS=', 'const BALANCE='),
   slice('const AB=', 'const SUPPORTED_TALENT_ABILITY_TYPES='),

@@ -10,7 +10,7 @@
    node('flame_pyric_cadence','Pyric Cadence','🌋','left',['meteorimpact'],'After Ember Lance hits, landing Cinder Bolt within 6 sec reduces Meteor cooldown by 2 sec. Can occur once every 6 sec.'),
    node('flame_flashfire','Flashfire','✨','right',['counterheat'],'Blazing Step makes your next Ember Lance within 6 sec cost no mana and deal 12% more damage. Can occur once every 8 sec.'),
    node('flame_temporal_weave','Temporal Weave','⏳','right',['flame_flashfire'],'Landing Cinder Bolt followed by Ember Lance within 6 sec reduces Blazing Step cooldown by 2 sec. Can occur once every 6 sec.'),
-   node('flame_borrowed_flame','Borrowed Flame','🔶','right',['counterheat'],'Alter Time prepares two Cinder Bolts with 25% shorter cast times for 10 sec. Can occur once every 20 sec; returning through Alter Time does not grant another pair.')
+   node('flame_borrowed_flame','Borrowed Flame','🔶','right',['counterheat'],'Alter Time shortens your next two Cinder Bolt casts by 25% for 10 sec. Instant bolts preserve these charges. Can occur once every 20 sec on activation.')
   ],
   soul:[
    node('soul_lingering_misery','Lingering Misery','🕯️','left',['pandemic'],'Essence Siphon against an enemy with your Soul Scar, Creeping Torment and Unstable Affliction extends each by 1 sec, up to 15 sec. Can occur once every 3 sec across all targets.'),
@@ -24,14 +24,15 @@
    node('disc_luminous_devotion','Luminous Devotion','✦','left',['disc_evangelism'],'Three effective Atonement heals prepare your next Power Shield at 50% reduced mana cost for 8 sec. Only one heal counts each second, regardless of allies healed. Progress lasts 20 sec.'),
    node('disc_penitent_shelter','Penitent Shelter','🪽','left',['disc_luminous_devotion'],'Power Shield empowers Penance damage and Penance Atonement healing by 12% for 6 sec. Can occur once every 10 sec; all bolts within the window benefit.'),
    node('disc_enduring_covenant','Enduring Covenant','🕊️','left',['disc_evangelism'],'When Shadow Mend restores health, the Atonement it applies lasts 3 sec longer, up to 17 sec. Can occur once every 6 sec across all allies.'),
-   node('disc_painful_revelation','Painful Revelation','🕯️','right',['disc_shadow_word_pain'],'Every three damaging Shadow Word: Pain ticks prepare a free Smite or Mind Spike with a 30% shorter cast time for 8 sec. Only one tick counts each second. Progress lasts 20 sec.'),
+   node('disc_painful_revelation','Painful Revelation','🕯️','right',['disc_shadow_word_pain'],'Every three damaging Shadow Word: Pain ticks prepare a free Smite or Mind Spike with a 30% shorter cast time for 8 sec. A cast already in progress will leave this bonus for the next one. Only one tick counts each second. Progress lasts 20 sec.'),
    node('disc_twilight_reparation','Twilight Reparation','🌓','right',['disc_evangelism'],'Shadow Mend opens a 6 sec opportunity: your next Smite or Mind Spike prepares a Shadow Mend with 20% increased healing for 8 sec. Can prepare this healing bonus once every 8 sec.'),
    node('disc_duality','Duality','⚖️','right',['disc_twilight_reparation'],'Alternate direct Holy damage from Smite, Solace or Penance with Shadow damage from Mind Spike or Shadow Word: Pain. Completing the pair within 6 sec restores 3 mana, at most once every 4 sec.')
   ],
   wind:[
    node('wind_threefold_path','Threefold Path','☯️','left',['tigerdash'],'Land three different primary attacks within 8 sec to empower your next Zephyr Palm or Rising Sun Kick: it costs no Energy and deals 20% more damage for 8 sec. Channel ticks and secondary hits do not count. Can occur once every 12 sec.'),
+   node('wind_flurry_strikes','Flurry Strikes','👊','left',['wind_threefold_path'],'When your Threefold Path attack lands, unleash three rapid strikes for 77 Physical damage each. These extra hits do not build Flow, Chi or Tigereye Brew.'),
    node('wind_sunrise_return','Sunrise Return','🌅','left',['tigerdash'],'After Rising Sun Kick, Cloudstep Kick or Chi Explosion within 6 sec reduces Fists of Fury or Hurricane Strikes cooldown by 2 sec. Can occur once every 8 sec.'),
-   node('wind_jade_reservoir','Jade Reservoir','🍃','right',['cyclonetech'],'The first damaging hit of Fists of Fury or Hurricane Strikes restores 6 Energy. Can occur once every 12 sec across all targets.'),
+   node('wind_jade_reservoir','Jade Reservoir','🍃','right',['cyclonetech'],'The first damaging hit of Fists of Fury or Hurricane Strikes restores 6 Energy and takes 2 sec off Willow Guard. Can occur once every 12 sec across all targets.'),
    node('wind_willow_counter','Willow Counter','🥊','right',['wind_jade_reservoir'],'Willow Guard empowers Fists of Fury and Hurricane Strikes damage by 12% for 6 sec. All strikes within the window benefit.')
   ],
   storm:[
@@ -50,7 +51,7 @@
   pala:[
    node('pala_beacon_mercy','Beacon’s Mercy','🕯️','left',['guardianlight'],'Effective Holy Light healing on your Beacon prepares your next Holy Shock with 20% increased healing and 50% reduced mana cost for 8 sec. Can occur once every 10 sec.'),
    node('pala_lasting_light','Lasting Light','🪽','left',['pala_beacon_mercy'],'Effective Holy Shock healing on your Beacon extends its duration by 4 sec, up to 16 sec. Can occur once every 6 sec across all allies.'),
-   node('pala_radiant_riposte','Radiant Riposte','⚔️','right',['radiance'],'Land Righteous Strike and Judgment within 6 sec, in either order, to make your next Holy Light instant for 8 sec. Can occur once every 12 sec.'),
+   node('pala_radiant_riposte','Radiant Riposte','⚔️','right',['radiance'],'Land Righteous Strike and Judgment within 6 sec, in either order, to make your next Holy Light instant for 8 sec. This takes priority over Infusion of Light, leaving it available for your following cast until it expires. Can occur once every 12 sec.'),
    node('pala_crusader_reprieve','Crusader’s Reprieve','🔔','right',['radiance'],'Effective Holy Shock healing reduces Judgment cooldown by 2 sec and empowers your next Righteous Strike to deal 30% more damage for 6 sec. Can occur once every 6 sec; Divine Toll does not trigger this effect.')
   ],
   warrior:[
@@ -79,12 +80,19 @@
   blood:{color:0xdb5971,accent:0xffbe8a,shape:'embers',sound:'proc'}
  };
  const buffDefs={
+  expOpenHand:['Open Hand','👊','combo',['Zephyr Palm']],
+  expAftercut:['Aftercut','🌙','twilight',['Night Slash']],
+  expIronEcho:['Iron Echo','⚔️','steel',['Mortal Swing']],
+  expSlipstream:['Slipstream','⚡','tempest',['Arc Spark']],
+  expTurnToMercy:['Turn to Mercy','🕊️','penance',['Shadow Mend']],
+  expTurnToJudgement:['Turn to Judgement','🌓','twilight',['Smite','Mind Spike']],
   expMagmaConductor:['Magma Conductor','🌋','tempest',['Arc Spark','Forked Current']],
   expSummersPact:['Summer’s Pact','☀️','grove',[]],
   expAshenLance:['Ashen Lance','🔥','ash',['Ember Lance']],expFallingStar:['Falling Star','☄️','ash',['Cinder Bolt']],expFlashfire:['Flashfire','✨','chrono',['Ember Lance']],expBorrowedFlame:['Borrowed Flame','⏳','chrono',['Cinder Bolt']],
   expNightfall:['Nightfall','🌑','affliction',['Unstable Affliction']],expMalice:['Malice','🧫','affliction',['Pandemic Bloom']],expCinderwake:['Cinderwake','💚','chaos',['Chaos Bolt']],expSiphonedFlame:['Siphoned Flame','🔥','chaos',['Immolate']],
   expDevotion:['Luminous Devotion','✦','penance',['Power Shield']],expPenitentShelter:['Penitent Shelter','🪽','penance',['Penance']],expRevelation:['Painful Revelation','🕯️','twilight',['Smite','Mind Spike']],expReparation:['Twilight Reparation','🌓','twilight',['Shadow Mend']],
   expRadiantPurpose:['Radiant Purpose','🌠','penance',['Smite','Mind Spike','Penance','Solace','Shadow Word: Pain']],expUmbralReprieve:['Umbral Reprieve','🌒','twilight',['Shadow Mend']],
+  expTailwind:['Tailwind','💨','jade',['Zephyr Palm']],
   expCloudstepRise:['Cloudstep Ascendance','🌅','combo',['Zephyr Palm','Rising Sun Kick']],
   expThreefold:['Threefold Path','☯️','combo',['Zephyr Palm','Rising Sun Kick']],expWillowCounter:['Willow Counter','🥊','jade',['Fists of Fury','Hurricane Strikes']],
   expClosedCircuit:['Closed Circuit','⚡','tempest',['Forked Current']],expStoneToSky:['Stone to Sky','🪨','earth',['Arc Spark']],expEarthAnswer:['Earth’s Answer','💧','earth',['Healing Surge']],expStormRebound:['Storm Rebound','⛈️','tempest',['Arc Spark','Forked Current']],
@@ -96,8 +104,16 @@
  effectMeta.expThreefold.description='Your next Zephyr Palm or Rising Sun Kick costs no Energy and deals 20% more damage. This is an additional multiplier, never a replacement for Rising Sun Kick.';
  effectMeta.expMagmaConductor.description='Your next normal Arc Spark or Forked Current deals 20% more damage. Tempest Bolts and Stormkeeper preserve this effect.';
  effectMeta.expSummersPact.description='Damage dealt increased by 6%. Granted by a Lifesage’s effective Renewal Tide or Swiftmend; does not stack.';
+ effectMeta.expTailwind.description='Your next Zephyr Palm costs half Energy. A free Palm from Threefold Path preserves Tailwind.';
  effectMeta.expCloudstepRise.description='Your next Rising Sun Kick deals 12% more damage and costs half as much Energy. Cloudstep Kick prepared this follow-up by completing an alternating attack sequence.';
- effectMeta.expStormRebound.description='Your next normal Arc Spark is instant and costs no mana, or your next Forked Current deals 15% more damage. Choose one within 8 sec. Tempest Bolts and Stormkeeper preserve this preparation.';
+ effectMeta.expStormRebound.description='Your next normal Arc Spark is instant and costs no mana, or your next Forked Current deals 15% more damage. Store up to 2 charges for 8 sec. Each cast uses one. Tempest Bolts and Stormkeeper preserve both.';
+ effectMeta.expSlipstream.description='You can cast your next Arc Spark while moving. Instant casts preserve Slipstream.';
+ effectMeta.expTurnToMercy.description='Your next Shadow Mend takes 25% less time to cast, down to 0.75 sec.';
+ effectMeta.expTurnToJudgement.description='Your next Smite or Mind Spike takes 25% less time to cast, down to 0.75 sec.';
+ const followupDamage=28;
+ effectMeta.expOpenHand.description='Your next Zephyr Palm that deals damage triggers up to three quick strikes for '+followupDamage+' base damage in total.';
+ effectMeta.expAftercut.description='Your next Night Slash that deals damage triggers a shadow combo for '+followupDamage+' base damage in total.';
+ effectMeta.expIronEcho.description='Your next Mortal Swing that deals damage triggers a follow-through for '+followupDamage+' base damage in total.';
  const actionHighlights=Object.fromEntries(Object.entries(buffDefs).filter(([,def])=>def[3].length).map(([key,[,,profile,abilities]])=>[key,{abilities,profile}]));
  const cls=c=>c?.cls||c?.classId;
  const unitId=u=>u?.id??u?.netId;
@@ -120,29 +136,116 @@
  function spend(api,c,key){api.remove(c,key);}
  function castScale(a,factor){const cast=Number(a.cast??a.castTime??0);return {...a,cast:cast*factor,castTime:cast*factor};}
  function maybeProcCounter(api,c,id,countKey,cap,window,key,seconds,gate=1){if(!has(api,c,id)||live(api,c,key))return;if(counter(api,c,countKey,cap,window,gate)>=cap){spend(api,c,countKey);grant(api,c,key,seconds);}}
+ // Keep each instant's own damage, strongest first. A refill can refresh the
+ // shared window but never shorten it or promote a weaker charge to +20%.
+ function cinderBonuses(hot){
+  return hot?.bonuses??Array(hot?.stacks||0).fill(hot?.pct??.20);
+ }
+ function grantCinders(api,c,spell){
+  const counter=spell==='Counterflare',rank=api.rank(c,'counterheat');
+  if(!counter&&!rank)return;
+  const hot=live(api,c,'instantBolt'),duration=Math.max(hot?api.time(hot):0,counter?8:10);
+  const added=counter?[.20,.20]:[(rank*5+api.rank(c,'flame_temporal_velocity')*6)/100];
+  const bonuses=added.concat(cinderBonuses(hot)).sort((a,b)=>b-a).slice(0,3);
+  api.add(c,'instantBolt',duration,{bonuses,pct:bonuses[0],stacks:bonuses.length});
+  return bonuses.length;
+ }
+ // Totem Mastery and a landed pair of Tempest Bolts can overlap.
+ // Spend once per ability, regardless of how many enemies Current hits.
+ function prepareRebound(api,c){
+  const previous=live(api,c,'expStormRebound');
+  grant(api,c,'expStormRebound',8,{stacks:previous?2:1});
+ }
+ function spendRebound(api,c){
+  const buff=live(api,c,'expStormRebound');
+  if(buff?.stacks>1)buff.stacks--;
+  else if(buff)spend(api,c,'expStormRebound');
+ }
+ // These windows change only the spell being pressed. Nothing is scheduled.
+ function flashpointWindow(rank=0){return (45+10*Math.min(2,Math.max(0,Number(rank)||0)))/100;}
+ function flashpoint(c,rank=0){
+  const cast=c?.cast,left=cast?.left??cast?.remaining;
+  return (cast?.a||cast?.ability)?.name==='Cinder Bolt'&&left>0&&left<=flashpointWindow(rank);
+ }
+ function mobileSiphon(c,t){
+  if(!c||!t?.alive||c.team===t.team)return false;
+  let scar=false,anchor=false;
+  for(const e of t.effects?.values?.()||[]){
+   if((e.time??e.remaining??0)<=0||!(e.source===c||((c.netId??c.id)!=null&&e.sourceId===(c.netId??c.id))))continue;
+   if(e.type==='soulScar')scar=true;
+   if((e.type==='unstableAffliction'&&e.stacks>=3)||(e.type==='burn'&&e.label==='Immolate'))anchor=true;
+   if(scar&&anchor)return true;
+  }
+  return false;
+ }
+ function penanceBolt(api,c,t,ticks){
+  if(ticks!==3||!c.alive)return;
+  const healing=c.team===t.team;
+  const next=healing?'expTurnToJudgement':'expTurnToMercy';
+  const old=healing?'expTurnToMercy':'expTurnToJudgement';
+  if(live(api,c,old))spend(api,c,old);
+  grant(api,c,next,6);
+ }
  function modifyAbility(api,c,input){
   let a={...input},cost=Number(a.cost||0),name=a.name;
   const discount=(id,key,factor)=>{if(ready(api,c,id,key))cost*=factor;};
   const quicken=(id,key,factor)=>{if(ready(api,c,id,key))a=castScale(a,factor);};
   if(name==='Ember Lance'){if(ready(api,c,'flame_ashen_reservoir','expAshenLance'))cost=Math.max(0,cost-3);discount('flame_flashfire','expFlashfire',0);}
-  if(name==='Cinder Bolt'){if(ready(api,c,'flame_falling_star','expFallingStar')){cost=0;a=castScale(a,0);}quicken('flame_borrowed_flame','expBorrowedFlame',.75);}
-  if(name==='Unstable Affliction'&&ready(api,c,'soul_nightfall','expNightfall')){cost=0;a=castScale(a,0);}
-  if(name==='Chaos Bolt')quicken('soul_cinderwake','expCinderwake',.8);
+  if(name==='Cinder Bolt'){
+   // Bind one preparation at cast start. A later Step or interrupt belongs to the next bolt.
+   const hot=live(api,c,'instantBolt'),star=ready(api,c,'flame_falling_star','expFallingStar');
+   if(hot&&(!star||c.resource>=cost)){
+    a=castScale(a,0);a.instantProc=true;a.offGlobal=true;a.cinderBonus=hot.pct??.20;
+   }else if(star){cost=0;a=castScale(a,0);a.fallingStar=true;}
+   else if(ready(api,c,'flame_borrowed_flame','expBorrowedFlame')){a=castScale(a,.75);a.borrowedFlame=true;}
+  }
+  if(name==='Unstable Affliction'&&ready(api,c,'soul_nightfall','expNightfall')){cost=0;a=castScale(a,0);a.nightfallUsed=true;}
+  if(name==='Chaos Bolt'&&ready(api,c,'soul_cinderwake','expCinderwake')){a=castScale(a,.8);a.cinderwakeUsed=true;}
   if(name==='Immolate')discount('soul_siphoned_flame','expSiphonedFlame',0);
   if(name==='Power Shield')discount('disc_luminous_devotion','expDevotion',.5);
-  if(['Smite','Mind Spike'].includes(name)){discount('disc_painful_revelation','expRevelation',0);quicken('disc_painful_revelation','expRevelation',.7);}
+  // Snapshot cast-time bonuses. A tick or melee hit during a cast belongs to the next spell.
+  if(['Smite','Mind Spike'].includes(name)){
+   a.revelationUsed=!!ready(api,c,'disc_painful_revelation','expRevelation');
+   if(a.revelationUsed){cost=0;a=castScale(a,.7);}
+  }
   if(name==='Shadow Mend')quicken('disc_umbral_reprieve','expUmbralReprieve',.6);
   if(name==='Rising Sun Kick'&&ready(api,c,'tigerdash','expCloudstepRise'))cost*=.5;
   if(['Zephyr Palm','Rising Sun Kick'].includes(name))discount('wind_threefold_path','expThreefold',0);
+  if(name==='Zephyr Palm'&&cost>0&&live(api,c,'expTailwind')){cost*=.5;a.tailwindUsed=true;}
   if(['Arc Spark','Tempest Bolt'].includes(name)){discount('storm_stone_to_sky','expStoneToSky',0);quicken('storm_stone_to_sky','expStoneToSky',.6);}
   if(cls(c)==='storm'&&name==='Arc Spark'&&!live(api,c,'tempestBolts')&&!live(api,c,'stormkeeper')&&live(api,c,'expStormRebound')){a=castScale(a,0);cost=0;a.stormRebound=true;}
-  if(name==='Healing Surge')discount('storm_earths_answer','expEarthAnswer',.6);
+  if(name==='Healing Surge'){
+   discount('storm_earths_answer','expEarthAnswer',.6);
+   if(has(api,c,'storm_resurgence'))a.moveCast=true;
+  }
   if(name==='Verdant Mend')quicken('sage_grove_cadence','expGroveCadence',.8);
   if(['Blooming Echo','Dream Echo'].includes(name))discount('sage_fae_bloom','expFaeBloom',0);
   if(name==='Holy Shock')discount('pala_beacon_mercy','expBeaconMercy',.5);
-  if(name==='Holy Light')quicken('pala_radiant_riposte','expRadiantRiposte',0);
-  if(name==='Mortal Swing')discount('war_sudden_execution','expSuddenExecution',0);
+  if(name==='Holy Light'){
+   a.riposteUsed=!!ready(api,c,'pala_radiant_riposte','expRadiantRiposte');
+   if(a.riposteUsed)a=castScale(a,0);
+  }
+  if(name==='Mortal Swing'&&(live(api,c,'empoweredSwing')||ready(api,c,'war_sudden_execution','expSuddenExecution')))cost=0;
   if(['Rend','Gushing Wound'].includes(name))discount('war_blood_reservoir','expBloodReservoir',0);
+  const id=cls(c);
+  if(id==='flame'&&name==='Ember Lance'&&flashpoint(c,api.rank(c,'flame_rewind'))){
+   a.canUseWhileCasting=true;a.offGlobal=true;a.flashpoint=true;
+  }
+  if(id==='storm'&&name==='Arc Spark'&&(a.cast??a.castTime)>0&&!a.stormkeeperSpark&&!live(api,c,'stormkeeper')&&!live(api,c,'tempestBolts')&&live(api,c,'expSlipstream')){
+   a.moveCast=true;a.slipstream=true;
+  }
+  if(id==='sage'&&name==='Verdant Mend'&&live(api,c,'renewalVerdant'))a.moveCast=true;
+  if(id==='pala'&&name==='Holy Light'&&a.infused)a.gcd=.75;
+  if(id==='disc'){
+   const key=name==='Shadow Mend'?'expTurnToMercy':(name==='Smite'||name==='Mind Spike')?'expTurnToJudgement':null;
+   const duration=Number(a.cast??a.castTime);
+   if(key&&duration>0&&live(api,c,key)){
+    a.balanceProc=key;
+    const time=Math.min(duration,Math.max(.75,duration*.75));
+    a.cast=a.castTime=time;
+    a.gcd=Math.min(a.gcd||1,Math.max(.75,time));
+   }
+  }
   a.cost=Math.max(0,cost);return a;
  }
  function damageMultiplier(api,c,t,label,options={}){
@@ -186,6 +289,7 @@
  function onHit(api,c,t,event){
   if(!(Number(event.amount)>0))return;
   const label=canonicalLabel(event.label),periodic=!!event.periodic,id=cls(c);
+  if(id==='wind'||id==='warrior'||id==='shadow')api.followup?.(c,t,label,periodic);
   if(id==='storm'&&!periodic&&label==='Volcanic Eruption')grant(api,c,'expMagmaConductor',8);
   if(id==='storm'&&!periodic&&!event.stormkeeperSpark&&['Arc Spark','Forked Current'].includes(label))spend(api,c,'expMagmaConductor');
   if(id==='flame'){
@@ -231,14 +335,20 @@
   if(id==='wind'){
    if(!periodic&&primaryWind.has(label)){
     const previous=live(api,c,'expCloudstepSequence')?.label;
-    if(label==='Rising Sun Kick')spend(api,c,'expCloudstepRise');
+    if(label==='Rising Sun Kick'){
+     spend(api,c,'expCloudstepRise');
+     grant(api,c,'expTailwind',4);
+    }
     if(label==='Cloudstep Kick'&&previous&&previous!==label&&has(api,c,'tigerdash')&&lock(api,c,'expCloudstepLock',8)){
      set(api,c,'risingSunReady',8);grant(api,c,'expCloudstepRise',8);
     }
     set(api,c,'expCloudstepSequence',8,{label});
    }
    if(!periodic&&primaryWind.has(label)){
-    if(['Zephyr Palm','Rising Sun Kick'].includes(label)&&live(api,c,'expThreefold'))spend(api,c,'expThreefold');
+    if(['Zephyr Palm','Rising Sun Kick'].includes(label)&&live(api,c,'expThreefold')){
+     spend(api,c,'expThreefold');
+     if(has(api,c,'wind_flurry_strikes')&&c.alive&&t.alive)api.flurry(c,t);
+    }
     else if(has(api,c,'wind_threefold_path')&&!live(api,c,'expThreefold')&&!live(api,c,'expThreefoldLock')){
      const old=live(api,c,'expThreefoldCount'),names=new Set(old?.names||[]);names.add(label);
      if(names.size>=3){spend(api,c,'expThreefoldCount');set(api,c,'expThreefoldLock',12);grant(api,c,'expThreefold',8);}else set(api,c,'expThreefoldCount',old?api.time(old):8,{names:[...names],stacks:names.size});
@@ -246,14 +356,14 @@
     if(label==='Rising Sun Kick'&&has(api,c,'wind_sunrise_return'))set(api,c,'expSunrise',6);
     if(['Cloudstep Kick','Chi Explosion'].includes(label)&&has(api,c,'wind_sunrise_return')&&live(api,c,'expSunrise')&&lock(api,c,'expSunriseLock',8)){spend(api,c,'expSunrise');api.reduce(c,'Fists of Fury',2);api.reduce(c,'Hurricane Strikes',2);api.proc(c,'combo','Sunrise Return',c);}
    }
-   if(['Fists of Fury','Hurricane Strikes'].includes(label)&&has(api,c,'wind_jade_reservoir')&&lock(api,c,'expJadeLock',12)){api.resource(c,6);api.proc(c,'jade','Jade Reservoir',c);}
+   if(['Fists of Fury','Hurricane Strikes'].includes(label)&&has(api,c,'wind_jade_reservoir')&&lock(api,c,'expJadeLock',12)){api.resource(c,6);api.reduce(c,'Willow Guard',2);api.proc(c,'jade','Jade Reservoir',c);}
   }
   if(id==='storm'){
    // Baseline Surge payoff, once per landed single-target bolt. No Shock,
    // cleave or periodic effect can generate this mobility preparation.
    if(label==='Tempest Bolt'&&!periodic&&lock(api,c,'expReboundBoltGate',.20)){
     api.reduce(c,'Forked Current',1);
-    if(counter(api,c,'expReboundCount',2,10)>=2){spend(api,c,'expReboundCount');grant(api,c,'expStormRebound',8);}
+    if(counter(api,c,'expReboundCount',2,10)>=2){spend(api,c,'expReboundCount');prepareRebound(api,c);}
    }
    const rod=owns(api,c,t,e=>e.type==='lightningRod');
    if(['Arc Spark','Tempest Bolt','Stormkeeper Arc Spark'].includes(label)){
@@ -320,28 +430,153 @@
  }
  function onResolve(api,c,t,a){
   const name=a.name,id=cls(c);
+  if(a.flashpoint)api.proc(c,'ash','Flashpoint',c);
+  if(id==='pala'&&name==='Holy Light'&&a.infused)api.reduce(c,'Holy Shock',2);
+  if(id==='storm'&&name==='Forked Current')grant(api,c,'expSlipstream',6);
+  if(a.slipstream){
+   spend(api,c,'expSlipstream');
+   const rank=api.rank(c,'storm_flowing_mana');
+   if(rank)api.reduce(c,has(api,c,'storm_grounding_aegis')?'Frost Shock':'Flame Shock',.5*rank);
+  }
+  if(a.balanceProc)spend(api,c,a.balanceProc);
   if(id==='flame'){
    if(name==='Blazing Step'&&has(api,c,'flame_flashfire')&&lock(api,c,'expFlashfireLock',8))grant(api,c,'expFlashfire',6);
    if(name==='Alter Time'&&has(api,c,'flame_borrowed_flame')&&lock(api,c,'expBorrowedLock',20))grant(api,c,'expBorrowedFlame',10,{stacks:2});
-   if(name==='Cinder Bolt'){spend(api,c,'expFallingStar');const effect=live(api,c,'expBorrowedFlame');if(effect){if(Number(effect.stacks)>1)effect.stacks--;else spend(api,c,'expBorrowedFlame');}}
+   if(name==='Cinder Bolt'){
+    if(a.instantProc){
+     const hot=live(api,c,'instantBolt');
+     if(hot?.stacks>1){hot.bonuses=cinderBonuses(hot).slice(1);hot.stacks=hot.bonuses.length;hot.pct=hot.bonuses[0];}
+     else spend(api,c,'instantBolt');
+    }else if(a.fallingStar)spend(api,c,'expFallingStar');
+    else if(a.borrowedFlame){
+     const effect=live(api,c,'expBorrowedFlame');
+     if(effect?.stacks>1)effect.stacks--;else spend(api,c,'expBorrowedFlame');
+    }
+   }
   }
-  if(id==='soul'){if(name==='Unstable Affliction')spend(api,c,'expNightfall');if(name==='Chaos Bolt')spend(api,c,'expCinderwake');}
+  if(id==='soul'){if(a.nightfallUsed)spend(api,c,'expNightfall');if(a.cinderwakeUsed)spend(api,c,'expCinderwake');}
   if(id==='disc'){
    if(name==='Ultimate Radiance'&&has(api,c,'disc_radiant_purpose'))grant(api,c,'expRadiantPurpose',6);
-   if(['Smite','Mind Spike'].includes(name)&&live(api,c,'expRevelation')&&has(api,c,'disc_umbral_reprieve')&&lock(api,c,'expUmbralLock',10))grant(api,c,'expUmbralReprieve',8);
+   if(['Smite','Mind Spike'].includes(name)&&(a.revelationUsed??live(api,c,'expRevelation'))){
+    spend(api,c,'expRevelation');
+    if(has(api,c,'disc_umbral_reprieve')&&lock(api,c,'expUmbralLock',10))grant(api,c,'expUmbralReprieve',8);
+   }
    if(name==='Shadow Mend')spend(api,c,'expUmbralReprieve');
    if(name==='Power Shield'){spend(api,c,'expDevotion');if(has(api,c,'disc_penitent_shelter')&&lock(api,c,'expShelterLock',10))grant(api,c,'expPenitentShelter',6);}
-   if(['Smite','Mind Spike'].includes(name))spend(api,c,'expRevelation');
    if(name==='Shadow Mend'&&has(api,c,'disc_enduring_covenant')&&live(api,c,'expCovenantMend')?.targetId===unitId(t)){spend(api,c,'expCovenantMend');const atonement=api.effects(t).find(e=>e.type==='atonement'&&api.owned(e,c)&&api.time(e)>0);if(atonement&&lock(api,c,'expCovenantLock',6)){api.setTime(atonement,Math.min(17,api.time(atonement)+3));api.proc(c,'penance','Enduring Covenant',t);}}
   }
+  if(id==='wind'&&a.tailwindUsed)spend(api,c,'expTailwind');
   if(id==='wind'&&name==='Willow Guard'&&has(api,c,'wind_willow_counter'))grant(api,c,'expWillowCounter',6);
   if(id==='storm'&&name==='Healing Surge'&&has(api,c,'storm_stone_to_sky')&&lock(api,c,'expStoneSkyLock',8))grant(api,c,'expStoneToSky',8);
-  if(id==='storm'&&name==='Arc Spark'&&!a.stormkeeperSpark&&!a.tempestProc&&!live(api,c,'stormkeeper'))spend(api,c,'expStormRebound');
-  if(id==='storm'&&name==='Forked Current')spend(api,c,'expStormRebound');
-  if(id==='storm'&&name==='Totem Mastery')grant(api,c,'expStormRebound',8);
+  if(id==='storm'&&a.stormRebound)spendRebound(api,c);
+  if(id==='storm'&&name==='Forked Current')spendRebound(api,c);
+  if(id==='storm'&&name==='Totem Mastery')prepareRebound(api,c);
   if(id==='sage'&&name==='Fae Retreat'&&has(api,c,'sage_fae_bloom')&&lock(api,c,'expFaeBloomLock',8))grant(api,c,'expFaeBloom',6);
-  if(id==='pala'&&name==='Holy Light')spend(api,c,'expRadiantRiposte');
+  if(id==='pala'&&name==='Holy Light'&&a.riposteUsed!==false)spend(api,c,'expRadiantRiposte');
   if(id==='warrior'&&name==='Charge'&&has(api,c,'war_weight_of_steel'))grant(api,c,'expWeightSteel',6);
  }
- root.AETHER_CLASS_EXPANSION={nodes,effectMeta,profiles,actionHighlights,modifyAbility,damageMultiplier,healMultiplier,onHit,onHeal,onResolve};
+ // Follow-ups belong to the original melee hit. Only their impacts run on
+ // the simulation clock. They never press a skill or advance a builder again.
+ const single=[followupDamage],double=[followupDamage/2,followupDamage/2],triple=[8,8,followupDamage-16];
+ const followups={
+  wind:{name:'Open Hand',key:'expOpenHand',attack:'Zephyr Palm',reach:4.1,patterns:[single,double,triple]},
+  shadow:{name:'Aftercut',key:'expAftercut',attack:'Night Slash',reach:3.9,patterns:[single,double,single]},
+  warrior:{name:'Iron Echo',key:'expIronEcho',attack:'Mortal Swing',reach:4,patterns:[single,single,double]}
+ };
+ // Time from the triggering attack to contact and between further impacts.
+ // Leave the Flurry Strikes burst room to finish before Open Hand begins.
+ function followupTiming(id,variant,flurry=false){
+  const count=followups[id].patterns[variant].length;
+  return {
+   delay:id==='warrior' ? .36 : id==='wind'&&flurry ? .59 : .28,
+   interval:count===1 ? 0 : count===3 ? .235 : id==='warrior' ? .34 : .29
+  };
+ }
+ const fragile=['poly','sleep','blind','fear','windIncap','gouge'];
+ const disabled=fragile.concat(['stun','cheapStun','furyStun','disarm','iceBlock','stealth']);
+ function canContinue(api,c,t){
+  if(!c.alive||!t.alive||c.team===t.team||c.mounted||t.destroyed||c.destroyed)return false;
+  for(const k of disabled)if(live(api,c,k))return false;
+  for(const k of fragile)if(live(api,t,k))return false;
+  return !live(api,t,'iceBlock')&&!live(api,t,'guardianImmunity')&&!live(api,t,'stealth');
+ }
+ function prime(api,c,key,seconds){
+  const active=live(api,c,key);
+  if(!active||api.time(active)<seconds)set(api,c,key,seconds);
+ }
+ class Followups {
+  constructor(){this.patterns=new WeakMap();this.pending=[];}
+  onHit(api,c,t,label,periodic,now){
+   const id=cls(c),rule=followups[id];
+   if(!rule||!c.alive||c===t||c.team===t.team)return;
+   if(periodic){
+    if(id==='shadow'&&has(api,c,'shadow_venomous_wounds')&&/Poison|Garrote|Internal Bleeding|Bleed|Rend/i.test(label)){
+     if(counter(api,c,'venomousCounter',4,30)>=4){
+      spend(api,c,'venomousCounter');api.resource(c,6);prime(api,c,rule.key,4);
+     }
+    }
+    return;
+   }
+   if((id==='wind'&&label==='Rising Sun Kick')||(id==='shadow'&&label==='Umbral Pounce')||
+      (id==='warrior'&&(label==='Rend'||label==='Gushing Wound'))){
+    prime(api,c,rule.key,4);return;
+   }
+   if(id==='shadow'&&label==='Eviscerate'){
+    const rank=api.rank(c,'shadow_relentless_strikes');
+    if(rank>0)prime(api,c,rule.key,3*rank);
+    return;
+   }
+   if(label!==rule.attack||!t.alive)return;
+   let state=this.patterns.get(c);
+   if(!state){state={dry:0,last:-1};this.patterns.set(c,state);}
+   const primed=live(api,c,rule.key),roll=api.comboRandom||api.random;
+   if(!primed&&state.dry<3&&roll()>=.42+state.dry*.22){state.dry++;return;}
+   if(primed)spend(api,c,rule.key);
+   state.dry=0;
+   // Pick one of the other motions, even on a run of identical inputs.
+   const variant=state.last<0?Math.min(2,Math.floor(roll()*3)):(state.last+1+Number(roll()>=.5))%3;
+   state.last=variant;
+   const flurry=id==='wind'&&live(api,c,'expThreefold')&&has(api,c,'wind_flurry_strikes');
+   const {delay,interval}=followupTiming(id,variant,flurry);
+   this.pending.push({c,t,id,rule,variant,next:now+delay,interval,beat:0});
+  }
+  step(now,api,inReach,impact){
+   for(let i=this.pending.length-1;i>=0;i--){
+    const seq=this.pending[i],{c,t,id,rule,variant}=seq;
+    if(seq.next>now+1e-6)continue;
+    const taps=rule.patterns[variant];
+    let ended=false;
+    while(!ended&&seq.beat<taps.length&&seq.next<=now+1e-6){
+     if(!canContinue(api,c,t)||!inReach(c,t,rule.reach+.5)){ended=true;break;}
+     const beat=seq.beat++;
+     seq.next+=seq.interval;
+     if(!impact(c,t,rule.name,taps[beat],id,variant,beat)){ended=true;break;}
+     if(beat===0&&id==='wind'){
+      const n=api.rank(c,'wind_quickened_chi')*.5;
+      if(n>0){api.reduce(c,'Fists of Fury',n);api.reduce(c,'Hurricane Strikes',n);}
+     }
+     if(beat===0&&id==='warrior'&&t.hp/t.maxHp<.35&&has(api,c,'war_execution_rhythm'))api.reduce(c,'Charge',2);
+     ended=!c.alive||!t.alive;
+    }
+    if(ended||seq.beat>=taps.length)this.pending.splice(i,1);
+   }
+  }
+ }
+ // Schedule impacts on simulation time so pauses, frame rate and rendering
+ // never change the number of attacks. Secondary strikes cannot trigger a chain.
+ class FlurryQueue {
+  constructor(){this.pending=[];}
+  start(c,t,now){this.pending.push({c,t,next:now+.12,hits:0});}
+  step(now,impact){
+   for(let i=this.pending.length-1;i>=0;i--){
+    const seq=this.pending[i],{c,t}=seq;
+    while(c.alive&&t.alive&&seq.hits<3&&now+1e-6>=seq.next){
+     seq.next+=.12;
+     impact(c,t,77,++seq.hits);
+    }
+    if(!c.alive||!t.alive||seq.hits>=3)this.pending.splice(i,1);
+   }
+  }
+ }
+ root.AETHER_CLASS_EXPANSION={Followups,followups,followupDamage,followupTiming,FlurryQueue,nodes,effectMeta,profiles,actionHighlights,flashpoint,flashpointWindow,mobileSiphon,penanceBolt,grantCinders,modifyAbility,damageMultiplier,healMultiplier,onHit,onHeal,onResolve};
 })(globalThis);

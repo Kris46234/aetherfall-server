@@ -35,7 +35,7 @@ export function botBuild(classId,random){
  if(classId==='shadow'&&Number(build.eviscerate)>0&&random()<.72)build.shadow_find_weakness=1+(random()<.48?1:0);
  const tree=data.trees[classId]||[],spent=()=>Object.values(build).reduce((sum,rank)=>sum+Number(rank||0),0);
  while(spent()<29){const candidates=tree.filter(node=>{
-  if(node.virtualChoice||Number(build[node.id]||0)>=(Number(node.max)||1))return false;
+  if(node.virtualChoice||(node.pairedAbility&&!build[node.pairedAbility])||Number(build[node.id]||0)>=(Number(node.max)||1))return false;
   if(node.req?.length&&!node.req.some(id=>Number(build[id]||0)>0))return false;
   if(node.choice&&tree.some(other=>other.id!==node.id&&other.choice===node.choice&&Number(build[other.id]||0)>0))return false;
   if(node.capstoneGroup&&tree.filter(other=>other.capstoneGroup===node.capstoneGroup&&Number(build[other.id]||0)>0).length>=(node.capstoneLimit||2)&&!build[node.id])return false;
@@ -49,5 +49,7 @@ export function tuneAbility(ability){
  if(!match)return ability;
  let cost=match.cost||0;
  if(ability.source==='talent'&&cost&&!['sage','pala','disc'].includes(ability.classId))cost=ability.classId==='storm'?Math.round(Math.max(1,Math.ceil(cost*.30))*1.10*10)/10:Math.max(1,Math.ceil(cost*.30));
- return {...ability,cost,range:match.range};
+ // Prefer the live class export over legacy inventory for revised base spells.
+ const current=['fistsChannel','push','summonInfernal'].includes(ability.type)?{baseValue:match.value,tip:match.tip}:{};
+ return {...ability,...current,cost,range:match.range};
 }

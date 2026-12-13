@@ -34,7 +34,6 @@ export function createCombatScaling({state,getEffect,talentRank}) {
   if(cls==='shadow'&&owned(get(target,'findWeakness'),unit)&&/Shadowstrike|Night Slash|Eviscerate/.test(label))m+=r('shadow_find_weakness')*.05;
   if(cls==='flame'&&/Living Bomb|Meteor/.test(label))m+=r('flame_living_flame')*.04;
   if(cls==='flame'&&/Meteor Lance|Ember Lance/.test(label))m+=r('flame_meteoric_precision')*.15;
-  if(cls==='flame'&&label==='Cinder Bolt'&&get(unit,'instantBolt'))m+=r('flame_temporal_velocity')*.06;
   if(cls==='flame'&&label==='Cinder Bolt'&&get(unit,'prismaticFocus'))m+=r('flame_prismatic_focus')*.08;
   if(cls==='warrior'&&/Mortal Swing|Warbreaker|Slicing Winds/.test(label))m+=r('war_crushing_force')*.04;
   if(cls==='warrior'&&/Rend|Gushing Wound|Internal Bleeding/.test(label))m+=r('war_bloodletting')*.05;

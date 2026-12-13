@@ -10,9 +10,9 @@
    node('disc_painkeeper','Painkeeper','🕯️','right',['disc_painful_revelation'],'Smite and Mind Spike extend your active Shadow Word: Pain on their target by 2 sec, up to 12 sec. Can occur once every 3 sec across all targets; never applies a missing effect.'),
    node('disc_umbral_reprieve','Umbral Reprieve','🌒','right',['disc_painkeeper'],'Consuming Painful Revelation with Smite or Mind Spike prepares a Shadow Mend with a 40% shorter cast time for 8 sec. Can occur once every 10 sec; the preparation is consumed when Shadow Mend finishes.')
   ],
-  wind:[node('wind_chi_explosion','Chi Explosion','💠','left',['tigerdash'],'Replaces Cloudstep Kick with an 8m Chi Explosion. Palm and your major attacks build up to 4 Chi. Consume all Chi for 90 damage plus 56 per Chi. At 3+ Chi, nearby enemies take 50% damage. At 4 Chi, gain 2 Tigereye stacks. No new button.'),node('wind_hurricane_strikes','Hurricane Strikes','🌪️','right',['cyclonetech'],'Replaces Fists of Fury. Channel four rushing strikes over 1.6 sec while moving at full speed. Each deals 115 damage to your chosen enemy within 8m, and 40% to nearby enemies. Landing the final strike grants 2 Chi. Can be interrupted by crowd control.')],
+  wind:[node('wind_chi_explosion','Chi Explosion','💠','left',['tigerdash'],'Replaces Cloudstep Kick with an 8m Chi Explosion. Palm and your major attacks build up to 4 Chi. Consume all Chi for 67.5 damage plus 42 per Chi. At 3+ Chi, nearby enemies take 50% damage. At 4 Chi, gain 2 Tigereye stacks. No new button.'),node('wind_hurricane_strikes','Hurricane Strikes','🌪️','right',['cyclonetech'],'Replaces Fists of Fury. Channel four rushing strikes over 1.6 sec while moving at full speed. Each deals 132.25 damage to your chosen enemy within 8m, and 40% to nearby enemies. Landing the final strike grants 2 Chi. Can be interrupted by crowd control.')],
   storm:[node('storm_elemental_cycle','Elemental Rhythm','⚡','core',['overloadpath'],'Alternating normal Arc Spark and Forked Current within 8 sec generates 10 additional Maelstrom. At 100 Maelstrom, Storm Surge prepares two instant Tempest Bolts and an empowered Forked Current. Spend both rewards before building again.'),node('storm_lava_surge','Molten Feedback','🌋','left',['storm_lava_burst'],'Land a normal Arc Spark and Forked Current within 8 sec to prepare one Volcanic Eruption, if its cooldown is ready. No Shock is required. Empowered bolts and repeated Shocks cannot trigger this effect.')],
-sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Replaces Renewal Tide with Swiftmend: an 18 sec recovery spell. Heal for 380, plus four ticks of one of your HoTs on the target, shortening that HoT by 4 sec. Empowers your next Verdant Mend just like Renewal Tide. Nature Swiftness lets you use Swiftmend once while it is on cooldown.'),node('sage_dream_echo','Dream Echo','🦋','right',['barkskin'],'Replaces Blooming Echo. Place an 8 sec Echo on an ally. Your next Verdant Mend, Renewal Tide or Swiftmend copies 45% of its base healing to each other Echo ally within 28m and line of sight, consuming those Echoes. Echo does not repeat itself.'),node('sage_emerald_flight','Emerald Flight','🪽','core',['sagepath'],'Fae Retreat prepares an instant Verdant Mend for 6 sec. Heal while repositioning instead of planting your feet.'),node('sage_dream_breath','Dream Breath','🦋','right',['barkskin'],'Replaces Spirit Blossom. Cast for 1.2 sec while moving and jumping, healing you and allies in a 16m, 100° cone for 195, then 52 each second for 6 sec. The cone follows your selected ally and is shown while casting. 18 sec cooldown; interrupts and line of sight still apply.'),node('sage_lifebloom','Lifebloom','🌼','left',['sage_rejuvenate'],'Replaces Rejuvenate. Heal for 35, then 32 each second for 10 sec. When the effect expires, it blossoms for 180 healing. Only one ally can carry your Lifebloom. Refreshing or moving it does not trigger the blossom; Swiftmend consumes it to blossom immediately.'),node('sage_cleansing_growth','Cleansing Growth','🍃','core',['cleanhands'],'Successfully dispelling an ally with Purifying Light extends your active healing-over-time effects on them by 2 sec, up to each effect’s normal duration. Does not apply missing effects.')],
+sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Replaces Renewal Tide with Swiftmend: an 18 sec recovery spell. Heal for 380, plus four ticks of one of your HoTs on the target, shortening that HoT by 4 sec. Empowers your next Verdant Mend just like Renewal Tide. Nature Swiftness lets you use Swiftmend once while it is on cooldown.'),node('sage_dream_echo','Dream Echo','🦋','right',['barkskin'],'Replaces Blooming Echo. Mark an ally for 8 sec. Heal someone else with Verdant Mend, Renewal Tide or Swiftmend to copy 45% of its base healing to each marked ally in sight within 28 m. Only marks that copy healing are spent.'),node('sage_emerald_flight','Emerald Flight','🪽','core',['sagepath'],'Fae Retreat prepares an instant Verdant Mend for 6 sec. Heal while repositioning instead of planting your feet.'),node('sage_dream_breath','Dream Breath','🦋','right',['barkskin'],'Replaces Spirit Blossom. Cast for 1.2 sec while moving and jumping, healing you and allies in a 16m, 100° cone for 195, then 52 each second for 6 sec. The cone follows your selected ally and is shown while casting. 18 sec cooldown; interrupts and line of sight still apply.'),node('sage_lifebloom','Lifebloom','🌼','left',['sage_rejuvenate'],'Replaces Rejuvenate. Heal for 35, then 32 each second for 10 sec. When the effect expires, it blossoms for 180 healing. Only one ally can carry your Lifebloom. Refreshing or moving it does not trigger the blossom; Swiftmend consumes it to blossom immediately.'),node('sage_cleansing_growth','Cleansing Growth','🍃','core',['cleanhands'],'Successfully dispelling an ally with Purifying Light extends your active healing-over-time effects on them by 2 sec, up to each effect’s normal duration. Does not apply missing effects.')],
   shadow:[
    node('shadow_dance_mastery','Dance of Daggers','🌘','right',['eviscerate'],'Replaces Smoke Veil with a 6 sec Shadow Dance. Shadowstrike recovers in 0.5 sec, costs 14 Energy and generates 2 techniques. During Dance, press this button again for repeatable Cheap Shots; normal stun diminishing returns apply. Shadowstrike and Cheap Shot trigger a shortened 0.5 sec global cooldown. Eviscerate extends Dance by 0.75 sec, up to 3 sec. Dance itself is off the global cooldown. 30 sec cooldown.'),
    node('shadow_sanguine_blades','Sanguine Blades','🩸','left',['garrote'],'Viper Cut on a target with your Garrote extends Garrote and Internal Bleeding by 2 sec, up to their original durations. Poison/bleed ticks reduce Vendetta cooldown by 0.25 sec, at most once each second.'),
@@ -35,29 +35,31 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
   {...node('storm_tremor_totem','Tremor Totem','🪨','right',['grounded'],'Replace Healing Stream Totem with an 8 sec, 180-health ward. Break Fear and Polymorph on allies within 18m and line of sight, and prevent both until the totem is destroyed or expires. 40 sec cooldown.'),unlockAbility:true,choice:'storm_support_totem',choiceLabel:'Spirit Totem',choiceIcon:'🪧'}
  );
  const replacements={
-  sage_dream_breath:{from:'Spirit Blossom',name:'Dream Breath',icon:'🦋',type:'spiritBlossom',school:'nature',range:16,cast:1.2,cd:18,cost:10,value:195,tickValue:52,moveCast:true,tip:'Breathe restorative mist toward your selected ally. Heal yourself and allies in a 16m, 100° cone for 195, then 52 each second for 6 sec. Cast while moving and jumping; interrupts still stop the spell. The cone shows which area will be healed. Requires line of sight. Replaces Spirit Blossom.'},
-  sage_lifebloom:{from:'Rejuvenate',name:'Lifebloom',icon:'🌼',type:'hot',school:'nature',range:28,cast:0,cd:0,cost:8,value:35,tickValue:32,bloomValue:180,tip:'Heal an ally for 35, then 32 each second for 10 sec. On expiry, bloom for 180 healing. Only one ally can carry your Lifebloom. Refreshing or moving it does not trigger the bloom. Swiftmend consumes it to bloom immediately. Replaces Rejuvenate.'},
-  wind_chi_explosion:{from:'Cloudstep Kick',name:'Chi Explosion',icon:'💠',type:'chiExplosion',school:'wind',range:8,cast:0,cd:6,cost:20,value:90,tip:'Consume up to 4 Chi to deal 90 damage plus 56 per Chi. At 3+ Chi, enemies within 5m take 50% damage. At 4 Chi, gain 2 Tigereye Brew stacks. Zephyr Palm, Rising Sun Kick and Strike of the Windlord generate Chi. Replaces Cloudstep Kick.'},
-  wind_hurricane_strikes:{from:'Fists of Fury',name:'Hurricane Strikes',icon:'🌪️',type:'hurricaneStrikes',school:'wind',range:8,cast:1.6,cd:18,cost:18,value:115,tip:'Channel four strikes over 1.6 sec while moving at full speed. Each strikes your selected enemy within 8m for 115 damage and nearby enemies for 40% damage. The final strike grants 2 Chi. Crowd control stops the channel. Press again to cancel.'},
+  sage_dream_breath:{from:'Spirit Blossom',name:'Dream Breath',icon:'🦋',type:'spiritBlossom',school:'nature',range:16,cast:1.2,cd:18,cost:5,value:195,tickValue:52,moveCast:true,tip:'Breathe restorative mist toward your selected ally. Heal yourself and allies in a 16m, 100° cone for 195, then 52 each second for 6 sec. Cast while moving and jumping; interrupts still stop the spell. The cone shows which area will be healed. Requires line of sight. Replaces Spirit Blossom.'},
+  sage_lifebloom:{from:'Rejuvenate',name:'Lifebloom',icon:'🌼',type:'hot',school:'nature',range:28,cast:0,cd:0,cost:4,value:35,tickValue:32,bloomValue:180,tip:'Heal an ally for 35, then 32 each second for 10 sec. On expiry, bloom for 180 healing. Only one ally can carry your Lifebloom. Refreshing or moving it does not trigger the bloom. Swiftmend consumes it to bloom immediately. Replaces Rejuvenate.'},
+  wind_chi_explosion:{from:'Cloudstep Kick',name:'Chi Explosion',icon:'💠',type:'chiExplosion',school:'wind',range:8,cast:0,cd:6,cost:20,value:67.5,tip:'Consume up to 4 Chi to deal 67.5 damage plus 42 per Chi. At 3+ Chi, enemies within 5m take 50% damage. At 4 Chi, gain 2 Tigereye Brew stacks. Zephyr Palm, Rising Sun Kick and Strike of the Windlord generate Chi. Replaces Cloudstep Kick.'},
+  wind_hurricane_strikes:{from:'Fists of Fury',name:'Hurricane Strikes',icon:'🌪️',type:'hurricaneStrikes',school:'wind',range:8,cast:1.6,cd:18,cost:18,value:132.25,tip:'Channel four strikes over 1.6 sec while moving at full speed. Each strikes your selected enemy within 8m for 132.25 damage and nearby enemies for 40% damage. The final strike grants 2 Chi. Crowd control stops the channel. Press again to cancel.'},
   disc_shadow_word_pain:{from:'Solace',name:'Shadow Word: Pain',icon:'🕯️',type:'discPain',school:'shadow',range:25,cast:0,cd:0,cost:0,value:36,atonementHeal:28,tip:'Afflict an enemy for 12 sec, dealing 36 Shadow damage and triggering 28 Atonement healing every 2 sec. Applying it restores 4 mana, at most once every 6 sec. Solace of the Light also increases this return. Selecting an ally attacks that ally’s selected enemy.'},
-  sage_swiftmend:{from:'Renewal Tide',name:'Swiftmend',icon:'🌺',type:'swiftmend',school:'nature',range:28,cast:0,cd:18,cost:6,value:380,tip:'Restore 380 health, plus four ticks of one of your healing-over-time effects on this ally, shortening that effect by 4 sec. Empowers your next Verdant Mend by 150%. Nature Swiftness lets you use this once while it is on cooldown.'},
-  sage_dream_echo:{from:'Blooming Echo',name:'Dream Echo',icon:'🦋',type:'dreamEcho',school:'nature',range:28,cast:0,cd:0,cost:3,value:42,tip:'Heal an ally for 42 and leave an Echo for 8 sec. Your next Verdant Mend, Renewal Tide or Swiftmend copies 45% of its base healing to each other Echo ally within 28m and line of sight, consuming the marks.'}
+  sage_swiftmend:{from:'Renewal Tide',name:'Swiftmend',icon:'🌺',type:'swiftmend',school:'nature',range:28,cast:0,cd:18,cost:3,value:380,tip:'Restore 380 health, plus four ticks of one of your healing-over-time effects on this ally, shortening that effect by 4 sec. Empowers your next Verdant Mend by 150%. Nature Swiftness lets you use this once while it is on cooldown.'},
+  sage_dream_echo:{from:'Blooming Echo',name:'Dream Echo',icon:'🦋',type:'dreamEcho',school:'nature',range:28,cast:0,cd:0,cost:1.5,value:42,tip:'Heal for 42 and mark the ally for 8 sec. Heal someone else with Verdant Mend, Renewal Tide or Swiftmend to copy 45% of its base healing to each marked ally in sight within 28 m. Healing the marked ally directly keeps their Echo.'}
  };
  function replace(cls,talents,input){
   let a={...input};
   if(cls==='shadow'&&['Smoke Veil','Shadow Dance'].includes(a.name))a={...a,offGlobal:true,canUseWhileCasting:true};
   if(cls==='shadow'&&['shadowStrike','cheapShot'].includes(a.type))a={...a,offGlobal:false,gcd:.5,canUseWhileCasting:true};
   if(cls==='shadow'&&a.type==='shadowStrike'&&!String(a.tip||'').includes('global cooldown'))a.tip=(a.tip||'')+' Triggers a shortened 0.5 sec global cooldown.';
-  if(cls==='shadow'&&a.name==='Smoke Veil')a.tip='Vanish and gain 10% increased damage for 8 sec. This button becomes Cheap Shot for one optional 3 sec stun during Veiled Assault. Your attacks do not stun automatically. Your next Ribbreaker places a stationary 4m Smoke Bomb for 5 sec, blocking external healing to enemies inside. Attacking breaks stealth, but does not end Veiled Assault. Smoke Veil is off the global cooldown; Cheap Shot triggers a shortened 0.5 sec global cooldown.';
-  if(cls==='wind'&&a.name==='Zephyr Palm')a.tip='Strike for 50 damage. Landing Zephyr Palm after a different damaging ability grants one Flow. At three Flow, your next Palm becomes Rising Sun Kick, dealing 271 damage for 12 Energy. Repeating Palm does not generate more Flow. With Chi Explosion, each Palm also generates one Chi.';
+  if(cls==='shadow'&&a.name==='Night Slash'&&talents?.eviscerate)a.tip='Strike for 59 Physical damage. Three Shadow Techniques or a landed Ribbreaker turn this button into Eviscerate. Landing Eviscerate takes 2 sec off Umbral Pounce.';
+  if(cls==='shadow'&&a.name==='Smoke Veil')a.tip='Vanish and gain 10% increased damage for 8 sec. This button becomes Cheap Shot for one optional 3 sec stun during Veiled Assault. Your attacks do not stun automatically. Your next Ribbreaker places a stationary 4m Smoke Bomb for 5 sec, preventing enemies from targeting or healing across its edge. Attacking breaks stealth, but does not end Veiled Assault. Smoke Veil is off the global cooldown; Cheap Shot triggers a shortened 0.5 sec global cooldown.';
+  if(cls==='wind'&&a.name==='Zephyr Palm')a.tip='Strike for 50 damage. Your opening Palm and each Palm after a different attack grant one Flow. At three Flow, your next Palm becomes Rising Sun Kick, dealing 271 damage for 12 Energy. Landing the kick grants Tailwind for 4 sec. Your next Zephyr Palm costs half Energy. Repeating Palm grants no extra Flow. With Chi Explosion, each Palm also generates one Chi.';
   if(cls==='wind'&&a.name==='Cloudstep Kick')a={...a,value:205,cost:18,tip:'Kick an enemy for 205 damage. Every 20 sec, become Cloudstep Dash: rush up to 17m and deal 20% more damage. With Combo Master, following a different primary attack prepares a Rising Sun Kick with 12% more damage at half Energy cost for 8 sec, once every 8 sec. Repeating Cloudstep does not trigger this reward.'};
-  if(cls==='warrior'&&a.name==='Mortal Swing')a.tip='Strike for 104 Physical damage. Pummel and Warbreaker empower this attack; consuming Warbreaker triggers three Slicing Winds. Battle Trance: Mortal Swings against your Rend target have a 25% chance to reset Rend and prepare Gushing Wound for 8 sec. This can occur once every 10 sec.';
+  if(cls==='warrior'&&a.name==='Mortal Swing')a.tip='Strike for 104 Physical damage. Interrupting with Pummel makes your next swing free and 30% stronger. Warbreaker adds 30% and triggers three Slicing Winds. With Battle Trance, swinging into your Rend has a 25% chance to reset Rend and prepare Gushing Wound for 8 sec. This can occur once every 10 sec.';
   if(cls==='storm'&&a.type==='volcanicEruption')a={...a,school:'fire',cast:0,cd:12,value:340,offGlobal:true,tip:'Consume one charge to launch 340 Fire damage, followed by two 40-damage embers. Landing the eruption prepares Magma Conductor: your next normal Arc Spark or Forked Current within 8 sec deals 20% more damage. Skybreaker Pulse or Molten Feedback prepares the charge. Off the global cooldown and usable while casting. 12 sec cooldown.'};
-  if(cls==='storm'&&a.name==='Arc Spark')a.tip='Deal 124 Storm damage, restore 4 mana and generate 25 Maelstrom. At 100 Maelstrom, gain two instant Tempest Bolts and an empowered Forked Current. Each landed Tempest Bolt reduces Forked Current cooldown by 1 sec. Landing both grants Storm Rebound for 8 sec: choose a free, instant normal Arc Spark or 15% increased damage on your next Forked Current. Stormkeeper bolts create Lightning Rod instead of Maelstrom.';
+  if(cls==='storm'&&a.name==='Arc Spark')a.tip='Deal 124 Storm damage, restore 4 mana and generate 25 Maelstrom. At 100 Maelstrom, gain two instant Tempest Bolts and an empowered Forked Current. Each landed Tempest Bolt reduces Forked Current cooldown by 1 sec. Landing both grants Storm Rebound for 8 sec: choose a free, instant normal Arc Spark or 15% increased damage on your next Forked Current. You can store 2 Rebound charges. Stormkeeper bolts create Lightning Rod instead of Maelstrom.';
   if(cls==='storm'&&a.name==='Forked Current')a={...a,offGlobal:true,canUseWhileCasting:true,tip:'Deal 132 Storm damage and arc to up to two enemies within 8m. Generate 35 Maelstrom once per cast. Storm Surge empowers one cast by 35% and launches three Lava Bursts at visible enemies. Restore 6 mana, or 10 when empowered. Each landed Tempest Bolt reduces its cooldown by 1 sec. Storm Rebound can be spent here for 15% more damage, instead of a free, instant Arc Spark. Off the global cooldown and usable while casting; 4 sec cooldown.'};
+  if(cls==='storm'&&a.name==='Healing Surge'&&talents?.storm_resurgence)a.tip='Cast while moving for 0.75 sec to heal yourself or an ally for 340. With Earthwarden, grant Earthen Aegis and regain 3 mana. Its 12 sec cooldown starts when the cast finishes.';
   if(cls==='storm'&&a.name==='Wind Shear')a={...a,offGlobal:true,canUseWhileCasting:true,tip:'Interrupt an enemy cast from up to 25m away and lock its spell school for 2.5 sec. Can be used during your own cast without interrupting it or triggering the global cooldown. A successful interrupt activates Aftershock if learned.'};
-  if(cls==='storm'&&a.name==='Gale Reversal')a.tip='Blast all enemies within 9m backwards and slow them by 40% for 3 sec. Enemies behind cover or immune to knockbacks are unaffected. If no enemy is nearby, leap backwards instead.';
-  if(cls==='storm'&&a.name==='Totem Mastery')a.tip='Plant four elemental totems at your location for 20 sec. While within 18m, gain 5% damage, healing and shields, 5 additional Maelstrom per normal Arc Spark or Forked Current, and 10% increased Flame Shock damage. Planting them prepares Storm Rebound: a free instant Arc Spark or 15% stronger Forked Current within 8 sec. Totems remain where placed.';
+  if(cls==='storm'&&a.name==='Gale Reversal')a.tip='Knock back all enemies within 9m, interrupting vulnerable casts and slowing movement by 40% for 3 sec. Does not lock a spell school. Enemies behind cover or immune to knockbacks are unaffected. If no enemy is nearby, leap backwards instead.';
+  if(cls==='storm'&&a.name==='Totem Mastery')a.tip='Plant four elemental totems at your location for 20 sec. While within 18m, gain 5% damage, healing and shields, 5 additional Maelstrom per normal Arc Spark or Forked Current, and 10% increased Flame Shock damage. Planting them prepares Storm Rebound: a free instant Arc Spark or 15% stronger Forked Current within 8 sec. You can store 2 charges. Totems remain where placed.';
   if(cls==='soul'&&['Soul Scar','Creeping Torment'].includes(a.name))a.gcd=1;
   if(cls==='shadow'&&a.name==='Vendetta')a.tip='Mark an enemy for 10 sec. Your poisons and bleeds tick 60% faster on that target. Does not increase direct strike damage.';
   if(cls==='shadow'&&a.name==='Garrote')a.tip=String(a.tip||'').replace('twice as fast','60% faster');
@@ -70,10 +72,32 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
   if(cls==='storm'&&a.name==='Flame Shock')a={...a,cd:6,tip:'Burn an enemy for 34 Fire damage each second for 12 sec. You do not need this effect to trigger Storm Surge. Icefury replaces this button with Frost Shock instead of adding another Shock.'};
   if(cls==='storm'&&Number(talents?.storm_grounding_aegis)>0&&['Flame Shock','Frost Shock'].includes(a.name))a={...a,from:'Flame Shock',name:'Frost Shock',icon:'❄️',type:'frostShock',school:'storm',range:25,cast:0,cd:6,cost:1,value:90,tip:'Deal 90 Frost damage and slow by 25% for 3 sec, subject to snare diminishing returns. Your Arc Spark and Forked Current deal 10% more damage to this target for 8 sec. Replaces Flame Shock; both never occupy separate buttons.'};
   if(cls==='shadow'&&a.name==='Smoke Veil'&&Number(talents?.shadow_dance_mastery)>0)a={...a,from:'Smoke Veil',name:'Shadow Dance',cd:30,tip:'Enter Shadow Dance for 6 sec. Shadowstrike recovers in 0.5 sec, costs 14 Energy and builds 2 techniques. Eviscerate extends Dance by 0.75 sec, up to 3 sec. Press this button again for repeatable 3 sec Cheap Shots during Dance, subject to stun diminishing returns. Gain 10% increased damage for 8 sec and prepare a stationary 4m Smoke Bomb on your next Ribbreaker. Dance is off the global cooldown; Shadowstrike and Cheap Shot trigger a shortened 0.5 sec global cooldown. Normal attacks never stun automatically.'};
+  if(cls==='shadow'&&talents?.eviscerate&&['Smoke Veil','Shadow Dance'].includes(a.name)&&!a.tip?.includes('Resets Shadowstrike')){
+   a.tip+=' Resets Shadowstrike and restores 10 Energy. '+(talents.shadow_premeditation?'Premeditation readies one Eviscerate for 10 sec.':'Start with two Shadow Techniques or keep your ready Eviscerate for its remaining duration.');
+  }
   return a;
  }
  // Shared combat decisions; adapters only translate offline/authoritative storage.
+ const flowAttacks=new Set(['Zephyr Palm','Rising Sun Kick','Cloudstep Kick','Chi Explosion','Fists of Fury','Hurricane Strikes','Strike of the Windlord','Whirling Dragon Punch','Disrupting Palm','Valley Sweep']);
+ function recordWindAttack(c,label){
+  if(!flowAttacks.has(label))return;
+  // Rising Sun uses the Palm slot, but counts as a different attack for the next Palm.
+  c.palmFlowEligible=c.lastFlowAttack!==label;
+  c.lastFlowAttack=label;
+ }
  const shadowTalents={
+  prepareOpener(api,c){
+   api.energy(c,10);
+   api.remove(c,'shadowTechnique');
+   if(api.rank(c,'shadow_premeditation')){
+    api.remove(c,'eviscerateReady');
+    api.add(c,'eviscerateReady',10);
+    return true;
+   }
+   if(api.get(c,'eviscerateReady'))return true;
+   api.add(c,'shadowTechnique',8,{stacks:2});
+   return false;
+  },
   followupMode(api,c){
    if(api.get(c,'shadowDance'))return 'dance';
    return !api.rank(c,'shadow_dance_mastery')&&api.get(c,'cheapReady')&&api.get(c,'smokePower')?'veil':null;
@@ -81,6 +105,7 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
   modifyAbility(api,c,a){
    // A temporary follow-up shares its parent's identity/slot, not its cooldown.
    // Both engines derive this from authoritative effects, never a client flag.
+   if(a.name==='Blind'&&api.sapWindow?.(c))return {...a,from:'Blind',name:'Sap',type:'gouge',icon:'💤',school:'physical',range:4.8,cast:0,castTime:0,cd:0,cooldown:0,cost:0,value:5,baseValue:5,sapFollowup:true,ignoreCooldown:true,tip:'Incapacitate an enemy out of combat for 5 sec. Damage breaks Sap. Shares diminishing returns with Gouge. Available once while your Blind holds. Blind continues to cool down.'};
    const followup=this.followupMode(api,c);
    // Both attacks use the real shared global cooldown: alternating buttons
    // cannot bypass recovery. Veil/Dance activation remains off-global.
@@ -107,6 +132,8 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
    else api.add(c,'shadowTechnique',8,{stacks});
   },
   onHit(api,c,t,label,periodic){
+   const finisher=label==='Eviscerate'||(label==='Viper Cut'&&api.get(c,'venomEdge'));
+   if(!periodic&&finisher&&api.reduce(c,'pounce',2))api.proc(c,'POUNCE READY');
    if(label==='Shadowstrike')api.remove(c,'predatoryRhythm');
    if(label==='Viper Cut')api.remove(c,'toxicOpportunity');
    if(label==='Eviscerate'){
@@ -133,9 +160,11 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
  };
  // Geometry is shared so both engines heal the exact same cone at resolution.
  const lifesage={
+  // Called only after cast validation. Passive healing never leaves Travel Form.
+  endsFaeTravelForm(ability){return ['heal','hot','bigHeal','spiritBlossom','swiftmend','dreamEcho'].includes(ability?.type);},
   thornsMelee(label,options={}){
    if(options.periodic||options.cannotReflect||options.retaliation||/Reflected|Intercepted| Tick$/.test(label))return label==='Bladestorm Tick'&&!options.periodic&&!options.retaliation&&!options.cannotReflect;
-   return ['Night Slash','Shadowstrike','Eviscerate','Umbral Pounce','Viper Cut','Ribbreaker','Shadow Kick','Cheap Shot','Garrote','Shiv','Zephyr Palm','Cloudstep Kick','Rising Sun Kick','Dawncrest Kick','Cyclone Barrage','Fists of Fury','Hurricane Strikes','Hurricane Cleave','Chi Explosion','Disrupting Palm','Valley Sweep','Strike of the Windlord','Whirling Dragon Punch','Mortal Swing','Slicing Winds','Charge','Rend','Gushing Wound','Pummel','Warbreaker','Victory Rush','Righteous Strike'].includes(label);
+   return ['Night Slash','Shadowstrike','Eviscerate','Umbral Pounce','Viper Cut','Ribbreaker','Shadow Kick','Cheap Shot','Garrote','Shiv','Zephyr Palm','Cloudstep Kick','Rising Sun Kick','Dawncrest Kick','Cyclone Barrage','Fists of Fury','Hurricane Strikes','Hurricane Cleave','Flurry Strikes','Chi Explosion','Disrupting Palm','Valley Sweep','Strike of the Windlord','Whirling Dragon Punch','Mortal Swing','Slicing Winds','Charge','Rend','Gushing Wound','Pummel','Warbreaker','Victory Rush','Righteous Strike'].includes(label);
   },
   breathYaw(source,target){
    const dx=(target?.x??source.x)-source.x,dz=(target?.z??source.z)-source.z;
@@ -193,9 +222,46 @@ sage:[node('sage_swiftmend','Flourishing Mend','🌺','left',['wildgrowth'],'Rep
    if(total>=100){
     api.remove(c,'stormChance');api.remove(c,'stormRhythmLast');
     api.add(c,'tempestBolts',10,{stacks:2});api.add(c,'overload',10);
-    api.resource(c,10+api.rank(c,'storm_arc_battery'));api.proc(c,'surge');
+    const battery=api.rank(c,'storm_arc_battery');
+    api.resource(c,10+battery);
+    if(battery)api.reduce(c,'Wind Shear',.5*battery);
+    api.proc(c,'surge');
    }
   }
  };
- root.AETHER_CLASS_DESIGN={nodes,replacements,replace,shadowTalents,lifesage,stormRotation};
+ // A hostile cloud divides the field. Allies who step into the same cloud
+ // as their teammate can assist again. Every overlapping boundary counts.
+ function smokeBlocks(zones,now,source,target){
+  if(!source||!target||source===target||target.team==null||!zones?.length)return false;
+  for(const z of zones){
+   if(z.expiresAt<=now||z.team===source.team)continue;
+   const r2=z.radius*z.radius;
+   if(((source.x-z.x)**2+(source.z-z.z)**2<=r2)!==((target.x-z.x)**2+(target.z-z.z)**2<=r2))return true;
+  }
+  return false;
+ }
+ // Outgoing pressure by bracket. Redirects use the original source.
+ function bracketScale(mode,cls){
+  return mode==='3v3'&&cls&&cls!=='disc'&&cls!=='pala'&&cls!=='sage' ? .90 : 1;
+ }
+ // Off-global timing and permission to act during a cast are separate rules.
+ function actionTiming(caster,a,tempestProc,stormkeeperProc,meteorProc){
+  const interruptAbility=['interrupt','interruptProc','windInterrupt','shadowInterrupt'].includes(a.type);
+  const shadowOffGcd=caster.cls==='shadow'&&(a.type==='leap'||a.type==='singleStun'||a.name==='Garrote'||a.type==='vendetta'||a.type==='shiv');
+  const novaOffGcd=caster.cls==='flame'&&a.type==='flameNova';
+  const skybreakerOffGcd=caster.cls==='storm'&&a.name==='Skybreaker Pulse';
+  const stormTalentOffGcd=caster.cls==='storm'&&a.type==='volcanicEruption';
+  const cycloneOffGcd=caster.cls==='wind'&&['touchOfDeath','whirlingDragonPunch'].includes(a.type);
+  const paladinOffGcd=caster.cls==='pala'&&['paladinSteed','avengingWings'].includes(a.type);
+  const disciplineOffGcd=caster.cls==='disc'&&['painSuppression','archangel','darkArchangel','angelicBody'].includes(a.type);
+  const sageOffGcd=caster.cls==='sage'&&a.type==='natureSwiftness';
+  const soulOffGcd=caster.cls==='soul'&&a.name==='Grasping Gloom';
+  const iceBlockOffGcd=a.type==='iceBlock';
+  const flameTalentOffGcd=caster.cls==='flame'&&['Combustion','Living Bomb','Ice Nova','Frostfire Nova'].includes(a.name);
+  const hexStep=caster.cls==='flame'&&a.name==='Blazing Step'&&['Prism Hex','Cinder Bolt'].includes(caster.cast?.a?.name);
+  const castWhileCasting=!!a.canUseWhileCasting||(caster.cls==='flame'&&a.name==='Counterflare')||(caster.cls==='storm'&&a.name==='Wind Shear')||hexStep||flameTalentOffGcd||stormTalentOffGcd;
+  const offGcd=!!a.offGlobal||interruptAbility||shadowOffGcd||tempestProc||stormkeeperProc||meteorProc||novaOffGcd||flameTalentOffGcd||skybreakerOffGcd||stormTalentOffGcd||cycloneOffGcd||paladinOffGcd||disciplineOffGcd||sageOffGcd||soulOffGcd||iceBlockOffGcd||hexStep||(caster.cls==='wind'&&a.type==='tigereyeBrew')||(caster.cls==='warrior'&&(a.type==='pummel'||a.type==='reflect'||a.type==='warriorGuard'||a.type==='avatar'));
+  return {offGcd,castWhileCasting,interruptAbility};
+ }
+ root.AETHER_CLASS_DESIGN={actionTiming,bracketScale,smokeBlocks,nodes,replacements,replace,recordWindAttack,shadowTalents,lifesage,stormRotation};
 })(globalThis);

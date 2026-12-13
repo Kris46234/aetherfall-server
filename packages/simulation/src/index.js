@@ -1,5 +1,5 @@
 import { abilityById as defaultAbilityById } from '../../content/src/catalogue.js';
-import { replaceAbility } from '../../content/src/combat-tuning.js';
+import { replaceAbility, classExpansion } from '../../content/src/combat-tuning.js';
 import { arenaLayouts } from '../../content/src/arena-layouts.js';
 import { createCombatResolver } from './combat.js';
 import { createRandom } from './random.js';
@@ -295,6 +295,8 @@ export function createSimulation({
     if (!groundTargeted && combat.requiresEnemyTarget(ability) && target.team === unit.team) {
       return rejectAction(unit, action, 'enemy_target_required');
     }
+    if (!groundTargeted && combat.smokeBlocks(unit,target)) return rejectAction(unit,action,'smoke_blocked');
+    if (ability.sapFollowup && (!combat.sapWindow(unit) || target.combatUntil > state.time)) return rejectAction(unit,action,'sap_requires_out_of_combat');
     // Match offline targeting: do not consume the single optional opener into
     // a target already inside Ice Block. Other stun immunities still consume it.
     if (ability.type === 'cheapShot' && combat.getEffect(target, 'iceBlock')) {
@@ -306,6 +308,12 @@ export function createSimulation({
     if(unit.mounted){unit.mounted=false;emit({type:'mount',unitId,mounted:false,reason:'casting'});}
     if(target && target!==unit && !combat.canUseWhileCasting(unit,ability))unit.facing=Math.atan2(target.x-unit.x,target.z-unit.z);
     unit.resource -= ability.cost;
+    // As in offline play, a hostile action or helping a combatant starts
+    // the combat timer immediately. Sap itself requires an unengaged target.
+    if (!groundTargeted && !ability.sapFollowup && (target.team !== unit.team || target.combatUntil > state.time)) {
+      unit.combatUntil = Math.max(unit.combatUntil||0,state.time+4);
+      target.combatUntil = Math.max(target.combatUntil||0,state.time+4);
+    }
     combat.commitAbility(unit, ability);
     if (ability.type === 'iceBlock' && unit.cast) {
       emit({ type: 'castCancelled', unitId, abilityId: unit.cast.abilityId, reason: 'ice_block' });
@@ -331,6 +339,7 @@ export function createSimulation({
         }
       }
       const immolate = soulDrain ? combat.getEffect(target, 'burn') : null;
+      const mobileSiphon = soulDrain && classExpansion.mobileSiphon(unit,target);
       const quickSiphon = !!(immolate && immolate.label === 'Immolate' && immolate.sourceId === unit.id);
       const duration = soulDrain ? (quickSiphon ? 1.5 : 2.5) : discPenance ? castTime || 1.5 : bladestorm ? 4 : castTime || 2.5;
       unit.cast = {
@@ -344,7 +353,8 @@ export function createSimulation({
         school: ability.school,
         channel: true,
         uninterruptible: bladestorm || ability.type === 'fistsChannel',
-        moveSpeedMultiplier: hurricane || discPenance ? 1 : bladestorm ? .78 : soulDrain ? 0 : (combat.hasTalent(unit,'cyclonetech')&&combat.getEffect(unit,'defensive')?1:.30),
+        moveCast: !soulDrain || mobileSiphon,
+        moveSpeedMultiplier: hurricane || discPenance ? 1 : bladestorm ? .78 : soulDrain ? (mobileSiphon ? .6 : 0) : (combat.hasTalent(unit,'cyclonetech')&&combat.getEffect(unit,'defensive')?1:.30),
         tickInterval: discPenance ? (ability.radiant ? .35 : .5) : soulDrain ? .5 : bladestorm ? .55 : .4,
         tickRemaining: .02,
         radius: ability.range || (bladestorm ? 5.2 : 5),
@@ -362,7 +372,7 @@ export function createSimulation({
         abilityName: ability.name, abilityType: ability.type,
         sequence: action.sequence, channel: true, duration: round(duration),
         school: ability.school, uninterruptible: !!unit.cast.uninterruptible,
-        moveSpeedMultiplier: unit.cast.moveSpeedMultiplier
+        moveCast: unit.cast.moveCast, moveSpeedMultiplier: unit.cast.moveSpeedMultiplier
       });
     } else if (castTime > 0) {
       if(unit.classId==='flame'&&Number(unit.talents?.flame_tempered_focus||0)>0&&[...state.units.values()].some(other=>other.alive&&other.team!==unit.team&&distance(unit,other)<8))combat.addEffect(unit,'temperedFocus',2,{reduction:Number(unit.talents.flame_tempered_focus)*.02});
@@ -507,6 +517,8 @@ export function createSimulation({
       }
       combat.tickEffects(unit);
     }
+    combat.tickFlurryStrikes();
+    combat.tickMeleeFollowups();
     combat.tickProjectiles();
     // Fighters remain for results; spent summons must not accumulate in scans,
     // collision checks or snapshots throughout a long match.

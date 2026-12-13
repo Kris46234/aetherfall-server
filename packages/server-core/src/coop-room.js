@@ -17,7 +17,7 @@ function publicAppearance(value) {
   return undefined;
 }
 function validAppearanceStyle(value) {
-  return Number.isInteger(value) && ((value >= 0 && value < 80) || (value >= 1024 && value <= 130543));
+  return Number.isInteger(value) && ((value >= 0 && value < 80) || (value >= 1024 && value <= 130543) || (value >= 131072 && value < 493952) || (value >= 1048576 && value < 84934656));
 }
 
 function validArmourLook(value) {
@@ -25,7 +25,7 @@ function validArmourLook(value) {
 }
 
 function validWeaponLook(value) {
-  return typeof value === 'string' && /^[0-9a-h][0-7]$/.test(value);
+  return typeof value === 'string' && /^[0-9a-x][0-7]$/.test(value);
 }
 
 function updateAppearance(player, appearance, style, armourLook, weaponLook, newClass = false) {
@@ -279,6 +279,16 @@ export class CoopRoom {
       arena: this.arena,
       roster
     });
+    // Match combat-appearances.js when an online player or bot uses the default roster.
+    const races=['dwarf','gnome','human','nightelf','orc','tauren','troll','undead'];
+    for(const unit of this.simulation.state.units.values()){
+      const appearance=this.players.get(unit.id)?.appearance;
+      if(appearance){unit.appearance=appearance;continue;}
+      const key=this.code+':'+unit.id+'|'+unit.classId;
+      let hash=2166136261;
+      for(let i=0;i<key.length;i++)hash=Math.imul(hash^key.charCodeAt(i),16777619);
+      unit.appearance='roster:'+races[(hash>>>0)%races.length]+((hash>>>8)%2?'-male':'-female');
+    }
     this.botDirector = this.format === '2v2' ? new BotDirector(this.simulation, ['bot1', 'bot2'], BOT_TUNING) : null;
     return {
       ok: true,

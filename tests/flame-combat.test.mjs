@@ -32,7 +32,9 @@ test('Cinder Bolt no longer auto-triggers Meteor and the deliberate cooldown bur
   assert.ok(simulation.snapshot().units[0].effects.meteorPending);
   advance(simulation, 1);
   const [flame, enemy, enemy2] = simulation.snapshot().units;
-  assert.equal(enemy.hp, 5000 - 3 * 130 - 205);
+  // Seed 17 also lands one Phoenix Sparks proc on the primary target.
+  assert.equal(flame.stats.damageByAbility['Phoenix Sparks'], 34);
+  assert.equal(enemy.hp, 5000 - 3 * 130 - 205 - 34);
   assert.equal(enemy2.hp, 5000 - 205);
   assert.ok(enemy.effects.burn);
   assert.ok(enemy2.effects.burn);

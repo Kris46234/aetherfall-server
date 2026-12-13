@@ -5,6 +5,9 @@ import { CoopRoom } from '../../packages/server-core/src/coop-room.js';
 import { arenaFor } from '../../packages/content/src/arena-layouts.js';
 import { AccountAccess } from '../../packages/server-core/src/account-access.js';
 
+import {multiplayerEnabled,maintenanceBody,MAINTENANCE_MESSAGE} from './multiplayer-maintenance.mjs';
+// Reopening is explicit and also requires the public client/account gate.
+const MULTIPLAYER_AVAILABLE=multiplayerEnabled(Deno.env.get('AETHERFALL_MULTIPLAYER_ENABLED'));
 const PROTOCOL_VERSION = 20;
 const TICK_RATE = 30;
 // Match the 30 Hz authoritative simulation so clients receive one fresh state
@@ -206,7 +209,7 @@ async function join(socket: WebSocket, message: Record<string, unknown>) {
   });
   broadcastLobby(live);
   if (result.reconnected && live.room.simulation) {
-    const snapshot = live.room.snapshotFor(clientId);
+    const snapshot = live.room.snapshotFor(clientId,true);
     if (snapshot) json(socket, { type: 'snapshot', ...snapshot });
   }
 }
@@ -323,7 +326,7 @@ async function handle(socket: WebSocket, message: Record<string, unknown>) {
     return;
   }
   if (message.type === 'resync') {
-    const snapshot = live.room.snapshotFor(state.clientId);
+    const snapshot = live.room.snapshotFor(state.clientId,true);
     if (snapshot) json(socket, { type: 'snapshot', ...snapshot });
     return;
   }
@@ -386,11 +389,12 @@ setInterval(() => {
       const events = live.room.simulation?.drainEvents() || [];
       if (events.length) broadcast(live, { type: 'events', events });
       live.snapshotAccumulator += TICK_SECONDS;
-      if (live.snapshotAccumulator + 1e-9 >= 1 / SNAPSHOT_RATE) {
-        live.snapshotAccumulator -= 1 / SNAPSHOT_RATE;
+      const finalFrame = String(live.room.phase) === 'ended';
+      if (finalFrame || live.snapshotAccumulator + 1e-9 >= 1 / SNAPSHOT_RATE) {
+        live.snapshotAccumulator = finalFrame ? 0 : live.snapshotAccumulator - 1 / SNAPSHOT_RATE;
         for (const [clientId, socket] of live.sockets) {
           const snapshot = live.room.snapshotFor(clientId);
-          if (snapshot) json(socket, { type: 'snapshot', ...snapshot }, true);
+          if (snapshot) json(socket, { type: 'snapshot', ...snapshot }, !finalFrame);
         }
       }
       if (live.lastPhase !== 'ended' && live.room.phase === 'ended') {
@@ -419,9 +423,12 @@ Deno.serve((request: Request) => {
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
     return Response.json({
       service: 'Aetherfall authoritative co-op',
-      release: '2.68.10',
-      contentVersion: '2.68.10',
+      release: '2.68.15',
+      contentVersion: '2.68.15',
       protocol: PROTOCOL_VERSION,
+      multiplayerAvailable: MULTIPLAYER_AVAILABLE,
+      status: MULTIPLAYER_AVAILABLE?'ready':'maintenance',
+      ...(!MULTIPLAYER_AVAILABLE?{maintenanceMessage:MAINTENANCE_MESSAGE}:{}),
       tickRate: TICK_RATE,
       snapshotRate: SNAPSHOT_RATE,
       activeRooms: liveRooms.size,
@@ -429,6 +436,9 @@ Deno.serve((request: Request) => {
       instance: INSTANCE_ID
     }, { headers: { 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
   }
+  if(!MULTIPLAYER_AVAILABLE)return Response.json(maintenanceBody(),{
+    status:503,headers:{'cache-control':'no-store','retry-after':'3600','access-control-allow-origin':'*'}
+  });
   const origin = request.headers.get('origin');
   if (ALLOWED_ORIGINS.size && origin && !ALLOWED_ORIGINS.has(origin)) {
     return new Response('Origin not allowed', { status: 403 });

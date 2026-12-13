@@ -32,7 +32,7 @@ test('Deno adapter gives two WebSocket clients one authoritative world and recon
   globalThis.setInterval = callback => { intervals.push(callback); return intervals.length; };
   globalThis.WebSocket = FakeSocket;
   globalThis.Deno = {
-    env: { get: key => key === 'DENO_REGION' ? 'eu-test' : undefined },
+    env: { get: key => key === 'DENO_REGION' ? 'eu-test' : key === 'AETHERFALL_MULTIPLAYER_ENABLED' ? 'true' : undefined },
     serve: callback => { handler = callback; },
     upgradeWebSocket: request => ({ socket: request.socket, response: new Response(null) })
   };

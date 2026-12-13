@@ -3,6 +3,7 @@
 // provides Deno-compatible environment, HTTP, and WebSocket primitives.
 import { createServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
+import {multiplayerEnabled,maintenanceBody} from './multiplayer-maintenance.mjs';
 
 const port = Number(process.env.PORT || 10000);
 const host = '0.0.0.0';
@@ -52,6 +53,12 @@ function start() {
   });
 
   server.on('upgrade', (request, networkSocket, head) => {
+    // Reject before ws sends 101 or any session/account work starts.
+    if(!multiplayerEnabled(process.env.AETHERFALL_MULTIPLAYER_ENABLED)){
+      const body=JSON.stringify(maintenanceBody());
+      networkSocket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\nRetry-After: 3600\r\nContent-Length: '+Buffer.byteLength(body)+'\r\n\r\n'+body);
+      return;
+    }
     webSockets.handleUpgrade(request, networkSocket, head, (socket) => {
       try {
         upgradingSocket = socket;

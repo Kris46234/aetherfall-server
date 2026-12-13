@@ -34,6 +34,7 @@ test('Render adapter serves health and a shared two-player authoritative stream'
     cwd: process.cwd(),
     env: {
       ...process.env,
+      AETHERFALL_MULTIPLAYER_ENABLED: 'true',
       PORT: String(port),
       RENDER_REGION: 'frankfurt-test',
       ALLOWED_ORIGINS: 'https://amazing-fenglisu-72d040.netlify.app'
